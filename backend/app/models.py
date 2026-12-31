@@ -68,6 +68,12 @@ class SessionRecord(Base):
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
+    reviewer_id: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        unique=True,
+        default=_new_id,
+    )
     nickname: Mapped[str] = mapped_column(String(20), nullable=False)
     team_code: Mapped[str | None] = mapped_column(String(12), nullable=True, index=True)
     token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)

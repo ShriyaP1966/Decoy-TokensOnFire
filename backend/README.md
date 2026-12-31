@@ -50,8 +50,10 @@ uv run alembic revision --autogenerate -m "describe_change"
 
 ```bash
 cd backend
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload --port 8000
 ```
+
+Runs on `http://localhost:8000`, matching `frontend`'s `DEV_API_PROXY_TARGET=http://localhost:8000`.
 
 Health check:
 

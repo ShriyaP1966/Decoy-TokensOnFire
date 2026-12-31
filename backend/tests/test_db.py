@@ -171,6 +171,20 @@ def test_alembic_round_trip_and_constraints(tmp_path: Path) -> None:
             db.add(item)
             db.flush()
 
+            # Unique reviewer_id
+            with db.begin_nested():
+                db.add(
+                    SessionRecord(
+                        reviewer_id=sess.reviewer_id,
+                        nickname="OtherReviewer",
+                        team_code="TEST1",
+                        token_hash="hash-3",
+                        current_round=1,
+                    )
+                )
+                with pytest.raises(IntegrityError):
+                    db.flush()
+
             # Unique (session_id, round, position)
             with db.begin_nested():
                 db.add(

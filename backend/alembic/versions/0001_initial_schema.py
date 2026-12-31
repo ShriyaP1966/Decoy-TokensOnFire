@@ -40,6 +40,7 @@ def upgrade() -> None:
     op.create_table(
         "sessions",
         sa.Column("id", sa.String(length=64), nullable=False),
+        sa.Column("reviewer_id", sa.String(length=64), nullable=False),
         sa.Column("nickname", sa.String(length=20), nullable=False),
         sa.Column("team_code", sa.String(length=12), nullable=True),
         sa.Column("token_hash", sa.String(length=128), nullable=False),
@@ -52,6 +53,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("current_round IN (1, 2)", name="ck_sessions_current_round"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("reviewer_id"),
         sa.UniqueConstraint("token_hash"),
     )
     op.create_index("ix_sessions_team_code", "sessions", ["team_code"], unique=False)
