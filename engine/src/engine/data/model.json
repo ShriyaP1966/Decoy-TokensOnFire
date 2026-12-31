@@ -1,0 +1,59 @@
+{
+  "model_version": "sim-1.0",
+  "training_source": "simulated_reviewers",
+  "seed": 20260101,
+  "reviewers": 240,
+  "training_rows": 2734,
+  "caught_rows": 1090,
+  "missed_rows": 1644,
+  "feature_names": [
+    "difficulty",
+    "error_type=missing_exclusion",
+    "error_type=swapped_digits",
+    "error_type=wrong_date",
+    "error_type=wrong_patient_detail",
+    "features__approvals_streak",
+    "features__bill_opened",
+    "features__position",
+    "features__target_section_opened",
+    "features__time_ratio"
+  ],
+  "coefficients": [
+    0.5679283900863719,
+    0.25847705415386546,
+    0.03498577403775014,
+    0.027964828987284782,
+    0.3836264089493836,
+    0.09401465506278216,
+    -1.0733646812464803,
+    0.07382323070023795,
+    -1.4098485821287725,
+    -0.5503263419921717
+  ],
+  "intercept": 0.747253740329879,
+  "training_averages": [
+    1.976956839795184,
+    0.24945135332845508,
+    0.24798829553767238,
+    0.2428675932699329,
+    0.25969275786393475,
+    2.509875640087805,
+    0.6967812728602717,
+    6.50438917337231,
+    0.6404535479151418,
+    0.9470993416239952
+  ],
+  "metrics": {
+    "folds": 5,
+    "reviewers": 240,
+    "rows": 2734,
+    "model": {
+      "log_loss": 0.5418325219770976,
+      "brier_score": 0.18205350740509868
+    },
+    "error_type_baseline": {
+      "log_loss": 0.6732063907318483,
+      "brier_score": 0.24007837094975595
+    }
+  }
+}
