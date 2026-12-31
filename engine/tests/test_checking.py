@@ -1,4 +1,5 @@
 import copy
+from typing import Any, cast
 
 import pytest
 from engine.checking import check
@@ -6,7 +7,7 @@ from engine.planting import _make_summary
 
 
 @pytest.fixture
-def claim():
+def claim() -> dict[str, Any]:
     return {
         "claim_ref": "DEC-1001",
         "hospital": "Sample General Hospital",
@@ -33,11 +34,14 @@ def claim():
 
 
 @pytest.fixture
-def summary(claim):
+def summary(claim: dict[str, Any]) -> dict[str, str]:
     return _make_summary(claim)
 
 
-def test_clean_summary_returns_empty_list(claim, summary):
+def test_clean_summary_returns_empty_list(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
     assert check(claim, summary) == []
 
 
@@ -51,13 +55,20 @@ def test_clean_summary_returns_empty_list(claim, summary):
         "recommendation",
     ],
 )
-def test_detects_each_changed_section(claim, summary, field):
+def test_detects_each_changed_section(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+    field: str,
+) -> None:
     summary[field] = "Intentionally changed value"
 
     assert check(claim, summary) == [field]
 
 
-def test_detects_multiple_changed_sections(claim, summary):
+def test_detects_multiple_changed_sections(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
     summary["patient"] = "Wrong patient"
     summary["amounts"] = "Wrong amount"
     summary["dates"] = "Wrong dates"
@@ -69,33 +80,50 @@ def test_detects_multiple_changed_sections(claim, summary):
     ]
 
 
-def test_missing_summary_field_is_rejected(claim, summary):
+def test_missing_summary_field_is_rejected(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
     del summary["patient"]
 
     with pytest.raises(ValueError, match="Missing"):
         check(claim, summary)
 
 
-def test_extra_summary_field_is_rejected(claim, summary):
+def test_extra_summary_field_is_rejected(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
     summary["extra"] = "Unexpected field"
 
     with pytest.raises(ValueError, match="extra"):
         check(claim, summary)
 
 
-def test_non_dictionary_summary_is_rejected(claim):
+def test_non_dictionary_summary_is_rejected(
+    claim: dict[str, Any],
+) -> None:
+    invalid_summary = cast(dict[str, str], "not a dictionary")
+
     with pytest.raises(ValueError, match="summary"):
-        check(claim, "not a dictionary")
+        check(claim, invalid_summary)
 
 
-def test_non_string_summary_value_is_rejected(claim, summary):
-    summary["amounts"] = 60500
+def test_non_string_summary_value_is_rejected(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
+    invalid_summary = summary
+    invalid_summary["amounts"] = cast(str, 60500)
 
     with pytest.raises(ValueError, match="string"):
-        check(claim, summary)
+        check(claim, invalid_summary)
 
 
-def test_check_does_not_modify_original_claim(claim, summary):
+def test_check_does_not_modify_original_claim(
+    claim: dict[str, Any],
+    summary: dict[str, str],
+) -> None:
     original = copy.deepcopy(claim)
 
     check(claim, summary)
@@ -103,8 +131,10 @@ def test_check_does_not_modify_original_claim(claim, summary):
     assert claim == original
 
 
-def test_invalid_claim_is_rejected(summary):
-    invalid_claim = {"claim_ref": "DEC-1001"}
+def test_invalid_claim_is_rejected(
+    summary: dict[str, str],
+) -> None:
+    invalid_claim: dict[str, Any] = {"claim_ref": "DEC-1001"}
 
     with pytest.raises(ValueError):
         check(invalid_claim, summary)

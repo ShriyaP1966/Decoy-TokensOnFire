@@ -1,8 +1,13 @@
+from typing import Any
+
+import pytest
 from engine.pairing import best_pair
 
+Reviewer = dict[str, Any]
 
-def test_finds_complementary_pair():
-    reviewers = [
+
+def test_finds_complementary_pair() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": ["swapped_digits", "wrong_date"],
@@ -22,6 +27,7 @@ def test_finds_complementary_pair():
     ]
 
     result = best_pair(reviewers)
+    assert result is not None
 
     assert result["a"] == "r1"
     assert result["b"] == "r2"
@@ -39,26 +45,23 @@ def test_finds_complementary_pair():
     ]
 
 
-def test_returns_none_with_fewer_than_two_reviewers():
+def test_returns_none_with_fewer_than_two_reviewers() -> None:
     assert best_pair([]) is None
 
-    assert (
-        best_pair(
-            [
-                {
-                    "reviewer_id": "r1",
-                    "caught_types": [],
-                    "false_alarms": 0,
-                    "genuine_total": 6,
-                }
-            ]
-        )
-        is None
-    )
+    assert best_pair(
+        [
+            {
+                "reviewer_id": "r1",
+                "caught_types": [],
+                "false_alarms": 0,
+                "genuine_total": 6,
+            }
+        ]
+    ) is None
 
 
-def test_only_caught_types_count_as_coverage():
-    reviewers = [
+def test_only_caught_types_count_as_coverage() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": ["swapped_digits"],
@@ -74,14 +77,15 @@ def test_only_caught_types_count_as_coverage():
     ]
 
     result = best_pair(reviewers)
+    assert result is not None
 
     assert result["coverage"]["count"] == 1
     assert result["by_type"][0]["covered_by"] == ["a"]
     assert result["by_type"][1]["covered_by"] == []
 
 
-def test_false_alarm_rate_breaks_coverage_tie():
-    reviewers = [
+def test_false_alarm_rate_breaks_coverage_tie() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": ["swapped_digits"],
@@ -103,15 +107,14 @@ def test_false_alarm_rate_breaks_coverage_tie():
     ]
 
     result = best_pair(reviewers)
+    assert result is not None
 
-    # r1+r2 and r1+r3 have equal coverage.
-    # r1+r2 has the lower combined false-alarm rate.
     assert result["a"] == "r1"
     assert result["b"] == "r2"
 
 
-def test_all_four_types_are_always_returned():
-    reviewers = [
+def test_all_four_types_are_always_returned() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": [],
@@ -127,13 +130,14 @@ def test_all_four_types_are_always_returned():
     ]
 
     result = best_pair(reviewers)
+    assert result is not None
 
     assert len(result["by_type"]) == 4
     assert all(item["covered_by"] == [] for item in result["by_type"])
 
 
-def test_alphabetical_ids_break_remaining_ties():
-    reviewers = [
+def test_alphabetical_ids_break_remaining_ties() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r3",
             "caught_types": ["swapped_digits"],
@@ -155,13 +159,14 @@ def test_alphabetical_ids_break_remaining_ties():
     ]
 
     result = best_pair(reviewers)
+    assert result is not None
 
     assert result["a"] == "r1"
     assert result["b"] == "r2"
 
 
-def test_rejects_duplicate_reviewer_ids():
-    reviewers = [
+def test_rejects_duplicate_reviewer_ids() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": [],
@@ -176,15 +181,12 @@ def test_rejects_duplicate_reviewer_ids():
         },
     ]
 
-    try:
+    with pytest.raises(ValueError):
         best_pair(reviewers)
-        raise AssertionError("Expected ValueError")
-    except ValueError:
-        pass
 
 
-def test_rejects_invalid_false_alarm_counts():
-    reviewers = [
+def test_rejects_invalid_false_alarm_counts() -> None:
+    reviewers: list[Reviewer] = [
         {
             "reviewer_id": "r1",
             "caught_types": [],
@@ -199,8 +201,5 @@ def test_rejects_invalid_false_alarm_counts():
         },
     ]
 
-    try:
+    with pytest.raises(ValueError):
         best_pair(reviewers)
-        raise AssertionError("Expected ValueError")
-    except ValueError:
-        pass

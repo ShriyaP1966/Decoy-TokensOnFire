@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from engine.prediction import (
     evaluate_model,
@@ -7,9 +9,8 @@ from engine.prediction import (
 )
 
 
-def make_rows():
-    rows = []
-
+def make_rows() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
     reviewers = ["R1", "R2", "R3", "R4", "R5", "R6"]
 
     for reviewer in reviewers:
@@ -29,10 +30,10 @@ def make_rows():
                     "difficulty": (index % 3) + 1,
                     "features": {
                         "bill_opened": 0 if missed else 1,
-                        "correct_section_opened": 0 if missed else 1,
+                        "target_section_opened": 0 if missed else 1,
                         "time_ratio": 0.5 if missed else 1.2,
                         "position": index + 1,
-                        "consecutive_approvals": index % 3,
+                        "approvals_streak": index % 3,
                     },
                     "outcome": "missed" if missed else "caught",
                 }
@@ -41,7 +42,7 @@ def make_rows():
     return rows
 
 
-def test_train_model_returns_metadata():
+def test_train_model_returns_metadata() -> None:
     result = train_model(make_rows())
 
     assert result["model_version"]
@@ -51,7 +52,7 @@ def test_train_model_returns_metadata():
     assert result["missed_rows"] == 24
 
 
-def test_wrong_reason_rows_are_excluded():
+def test_wrong_reason_rows_are_excluded() -> None:
     rows = make_rows()
 
     rows.append(
@@ -70,7 +71,7 @@ def test_wrong_reason_rows_are_excluded():
     assert result["training_rows"] == 48
 
 
-def test_evaluation_uses_grouped_validation():
+def test_evaluation_uses_grouped_validation() -> None:
     result = evaluate_model(make_rows())
 
     assert result["folds"] == 5
@@ -79,7 +80,7 @@ def test_evaluation_uses_grouped_validation():
     assert 0 <= result["error_type_baseline"]["brier_score"] <= 1
 
 
-def test_explain_returns_valid_probability():
+def test_explain_returns_valid_probability() -> None:
     train_model(make_rows())
 
     result = explain(
@@ -87,10 +88,10 @@ def test_explain_returns_valid_probability():
             "error_type": "wrong_date",
             "difficulty": 2,
             "bill_opened": 0,
-            "correct_section_opened": 0,
+            "target_section_opened": 0,
             "time_ratio": 0.5,
             "position": 3,
-            "consecutive_approvals": 2,
+            "approvals_streak": 2,
         }
     )
 
@@ -99,7 +100,7 @@ def test_explain_returns_valid_probability():
     assert isinstance(result["reasons"], list)
 
 
-def test_explain_uses_plain_language_labels():
+def test_explain_uses_plain_language_labels() -> None:
     train_model(make_rows())
 
     result = explain(
@@ -107,10 +108,10 @@ def test_explain_uses_plain_language_labels():
             "error_type": "wrong_date",
             "difficulty": 2,
             "bill_opened": 0,
-            "correct_section_opened": 0,
+            "target_section_opened": 0,
             "time_ratio": 0.5,
             "position": 3,
-            "consecutive_approvals": 2,
+            "approvals_streak": 2,
         }
     )
 
@@ -120,7 +121,7 @@ def test_explain_uses_plain_language_labels():
     assert all(label for label in labels)
 
 
-def test_explain_rejects_forbidden_features():
+def test_explain_rejects_forbidden_features() -> None:
     train_model(make_rows())
 
     with pytest.raises(ValueError):
@@ -134,7 +135,7 @@ def test_explain_rejects_forbidden_features():
         )
 
 
-def test_shap_contributions_match_linear_contributions():
+def test_shap_contributions_match_linear_contributions() -> None:
     train_model(make_rows())
 
     result = validate_shap(
@@ -142,22 +143,22 @@ def test_shap_contributions_match_linear_contributions():
             "error_type": "wrong_date",
             "difficulty": 2,
             "bill_opened": 0,
-            "correct_section_opened": 0,
+            "target_section_opened": 0,
             "time_ratio": 0.5,
             "position": 3,
-            "consecutive_approvals": 2,
+            "approvals_streak": 2,
         }
     )
 
     assert result["max_absolute_difference"] < 1e-5
 
 
-def test_training_rejects_insufficient_rows():
+def test_training_rejects_insufficient_rows() -> None:
     with pytest.raises(ValueError):
         train_model(make_rows()[:2])
 
 
-def test_training_rejects_forbidden_feature():
+def test_training_rejects_forbidden_feature() -> None:
     rows = make_rows()
     rows[0]["features"]["decision"] = 1
 
@@ -165,7 +166,7 @@ def test_training_rejects_forbidden_feature():
         train_model(rows)
 
 
-def test_training_rejects_invalid_outcome():
+def test_training_rejects_invalid_outcome() -> None:
     rows = make_rows()
     rows[0]["outcome"] = "unknown"
 

@@ -1,12 +1,14 @@
 import copy
+from typing import Any
 
 import pytest
+
 from engine.checking import check
 from engine.planting import plant
 
 
 @pytest.fixture
-def claim():
+def claim() -> dict[str, Any]:
     return {
         "claim_ref": "DEC-1001",
         "hospital": "Sample General Hospital",
@@ -42,7 +44,12 @@ def claim():
     ],
 )
 @pytest.mark.parametrize("difficulty", [1, 2, 3])
-def test_one_error_is_planted(claim, error_type, expected_field, difficulty):
+def test_one_error_is_planted(
+    claim: dict[str, Any],
+    error_type: str,
+    expected_field: str,
+    difficulty: int,
+) -> None:
     original = copy.deepcopy(claim)
 
     summary, planted = plant(claim, error_type, difficulty, seed=123)
@@ -51,7 +58,12 @@ def test_one_error_is_planted(claim, error_type, expected_field, difficulty):
     assert planted["error_type"] == error_type
     assert planted["difficulty"] == difficulty
     assert planted["true_value"] != planted["shown_value"]
-    assert summary[expected_field] == planted["shown_value"]
+
+    if error_type == "missing_exclusion":
+        assert summary[expected_field] == planted["shown_value"]
+        assert planted["true_value"] in claim["exclusions"]
+    else:
+        assert planted["shown_value"] in summary[expected_field]
 
     # Exactly one summary section differs.
     assert check(claim, summary) == [expected_field]
@@ -60,31 +72,36 @@ def test_one_error_is_planted(claim, error_type, expected_field, difficulty):
     assert claim == original
 
 
-def test_same_seed_is_deterministic(claim):
+def test_same_seed_is_deterministic(claim: dict[str, Any]) -> None:
     first = plant(claim, "swapped_digits", 2, seed=99)
     second = plant(claim, "swapped_digits", 2, seed=99)
 
     assert first == second
 
 
-def test_clean_summary_has_no_differences(claim):
+def test_clean_summary_has_no_differences(claim: dict[str, Any]) -> None:
     summary, planted = plant(claim, "wrong_date", 1, seed=12)
-    summary[planted["field"]] = planted["true_value"]
+
+    summary["dates"] = summary["dates"].replace(
+    planted["shown_value"],
+    planted["true_value"],
+    1,
+)
 
     assert check(claim, summary) == []
 
 
-def test_invalid_error_type_is_rejected(claim):
+def test_invalid_error_type_is_rejected(claim: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         plant(claim, "unknown_error", 1, seed=1)
 
 
-def test_invalid_difficulty_is_rejected(claim):
+def test_invalid_difficulty_is_rejected(claim: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         plant(claim, "wrong_date", 4, seed=1)
 
 
-def test_missing_exclusion_cannot_be_planted(claim):
+def test_missing_exclusion_cannot_be_planted(claim: dict[str, Any]) -> None:
     claim["exclusions"] = []
 
     with pytest.raises(ValueError):

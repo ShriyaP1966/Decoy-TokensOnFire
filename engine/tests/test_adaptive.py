@@ -2,10 +2,7 @@ import engine.adaptive as adaptive
 import pytest
 
 
-@pytest.mark.parametrize(
-    "error_type",
-    adaptive.ERROR_TYPES,
-)
+@pytest.mark.parametrize("error_type", adaptive.ERROR_TYPES)
 @pytest.mark.parametrize(
     "last_outcome, expected",
     [
@@ -15,22 +12,26 @@ import pytest
         (None, 2),
     ],
 )
-def test_difficulty_for_every_selected_type(monkeypatch, error_type, last_outcome, expected):
-    # Force Thompson sampling to select the requested error type.
+def test_difficulty_for_every_selected_type(
+    monkeypatch: pytest.MonkeyPatch,
+    error_type: str,
+    last_outcome: str | None,
+    expected: int,
+) -> None:
     selected_index = adaptive.ERROR_TYPES.index(error_type)
     scores = [0.1] * len(adaptive.ERROR_TYPES)
     scores[selected_index] = 0.9
 
     class FakeRng:
-        def __init__(self, seed):
+        def __init__(self, seed: int) -> None:
             self.seed = seed
 
-        def betavariate(self, alpha, beta):
+        def betavariate(self, alpha: float, beta: float) -> float:
             return scores.pop(0)
 
-    monkeypatch.setattr(adaptive.random, "Random", FakeRng)
+    monkeypatch.setattr("engine.adaptive.random.Random", FakeRng)
 
-    stats = {
+    stats: dict[str, dict[str, object]] = {
         error_type: {
             "caught": 0,
             "missed": 0,
@@ -47,21 +48,24 @@ def test_difficulty_for_every_selected_type(monkeypatch, error_type, last_outcom
 
 
 @pytest.mark.parametrize("error_type", adaptive.ERROR_TYPES)
-def test_difficulty_never_exceeds_three(monkeypatch, error_type):
+def test_difficulty_never_exceeds_three(
+    monkeypatch: pytest.MonkeyPatch,
+    error_type: str,
+) -> None:
     selected_index = adaptive.ERROR_TYPES.index(error_type)
     scores = [0.1] * len(adaptive.ERROR_TYPES)
     scores[selected_index] = 0.9
 
     class FakeRng:
-        def __init__(self, seed):
+        def __init__(self, seed: int) -> None:
             pass
 
-        def betavariate(self, alpha, beta):
+        def betavariate(self, alpha: float, beta: float) -> float:
             return scores.pop(0)
 
-    monkeypatch.setattr(adaptive.random, "Random", FakeRng)
+    monkeypatch.setattr("engine.adaptive.random.Random", FakeRng)
 
-    stats = {
+    stats: dict[str, dict[str, object]] = {
         error_type: {
             "difficulty": 3,
             "last_outcome": "caught",
@@ -74,8 +78,8 @@ def test_difficulty_never_exceeds_three(monkeypatch, error_type):
     assert difficulty == 3
 
 
-def test_same_seed_is_deterministic():
-    stats = {
+def test_same_seed_is_deterministic() -> None:
+    stats: dict[str, dict[str, object]] = {
         "swapped_digits": {
             "caught": 4,
             "missed": 3,
@@ -93,20 +97,22 @@ def test_same_seed_is_deterministic():
     assert adaptive.choose_next(stats, 42) == adaptive.choose_next(stats, 42)
 
 
-def test_wrong_reason_counts_as_miss(monkeypatch):
-    observed_parameters = []
+def test_wrong_reason_counts_as_miss(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed_parameters: list[tuple[float, float]] = []
 
     class FakeRng:
-        def __init__(self, seed):
+        def __init__(self, seed: int) -> None:
             pass
 
-        def betavariate(self, alpha, beta):
+        def betavariate(self, alpha: float, beta: float) -> float:
             observed_parameters.append((alpha, beta))
             return 0.5
 
-    monkeypatch.setattr(adaptive.random, "Random", FakeRng)
+    monkeypatch.setattr("engine.adaptive.random.Random", FakeRng)
 
-    stats = {
+    stats: dict[str, dict[str, object]] = {
         "swapped_digits": {
             "caught": 4,
             "missed": 3,
@@ -117,24 +123,20 @@ def test_wrong_reason_counts_as_miss(monkeypatch):
 
     adaptive.choose_next(stats, 42)
 
-    # Beta parameters: alpha = 1 + misses + wrong_reason
-    # beta = 1 + caught
     assert observed_parameters[0] == (6, 5)
 
 
-def test_invalid_difficulty():
-    stats = {
-        "swapped_digits": {
-            "difficulty": 5,
-        }
+def test_invalid_difficulty() -> None:
+    stats: dict[str, dict[str, object]] = {
+        "swapped_digits": {"difficulty": 5}
     }
 
     with pytest.raises(ValueError):
         adaptive.choose_next(stats, 42)
 
 
-def test_invalid_last_outcome():
-    stats = {
+def test_invalid_last_outcome() -> None:
+    stats: dict[str, dict[str, object]] = {
         "swapped_digits": {
             "difficulty": 2,
             "last_outcome": "unknown",
@@ -145,11 +147,9 @@ def test_invalid_last_outcome():
         adaptive.choose_next(stats, 42)
 
 
-def test_negative_count_is_rejected():
-    stats = {
-        "swapped_digits": {
-            "caught": -1,
-        }
+def test_negative_count_is_rejected() -> None:
+    stats: dict[str, dict[str, object]] = {
+        "swapped_digits": {"caught": -1}
     }
 
     with pytest.raises(ValueError):
