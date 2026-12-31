@@ -14,7 +14,9 @@ from app import APP_VERSION
 from app.config import Settings, load_settings
 from app.db import connect_with_retry, create_db_engine, create_session_factory
 from app.routes.challenge import router as challenge_router
+from app.routes.export import router as export_router
 from app.routes.health import router as health_router
+from app.routes.pairs import router as pairs_router
 from app.routes.results import router as results_router
 from app.routes.sessions import router as sessions_router
 from app.schemas import ErrorResponse
@@ -122,6 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(challenge_router)
     api_v1.include_router(sessions_router)
     api_v1.include_router(results_router)
+    api_v1.include_router(pairs_router)
+    api_v1.include_router(export_router)
     app.include_router(api_v1)
 
     return app
