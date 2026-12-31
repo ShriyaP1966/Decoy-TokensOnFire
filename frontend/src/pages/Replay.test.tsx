@@ -36,6 +36,23 @@ describe('replay page', () => {
     expect(screen.getByTestId('reconstruction-note')).toHaveTextContent(/not a screen recording/i);
   });
 
+  it('has ONE timeline: the slider with a marker for every recorded event, and no separate strip', async () => {
+    const { container } = await open();
+    const timeline = screen.getByTestId('timeline');
+    expect(within(timeline).getByRole('slider', { name: 'Replay position' })).toBeInTheDocument();
+    expect(timeline.querySelectorAll('.scrub__mark')).toHaveLength(3); // item_shown, summary_scrolled, decision_made
+    expect(container.querySelector('.timeline')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Timeline of recorded events' })).not.toBeInTheDocument();
+    // The slider says how many events are marked, and the list below holds them.
+    expect(screen.getByRole('slider', { name: 'Replay position' })).toHaveAccessibleDescription(/3 recorded events are marked/);
+  });
+
+  it('shows no markers when no events were recorded (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, events: [] });
+    expect(screen.getByTestId('timeline').querySelectorAll('.scrub__mark')).toHaveLength(0);
+    expect(screen.getByRole('slider', { name: 'Replay position' })).toBeInTheDocument();
+  });
+
   it('shows the real events in a plain list, with times', async () => {
     await open();
     const list = screen.getByRole('list', { name: 'Recorded events' });
@@ -58,9 +75,9 @@ describe('replay page', () => {
     expect(detail).toHaveTextContent('No exclusions listed');
   });
 
-  it('shows reasons as "linked with missing this", never "caused"', async () => {
+  it('shows reasons under "What was linked with this miss", as "linked with", never "caused"', async () => {
     await open();
-    const panel = screen.getByRole('heading', { name: 'Linked with missing this' }).closest('section') as HTMLElement;
+    const panel = screen.getByRole('heading', { name: 'What was linked with this miss' }).closest('section') as HTMLElement;
     expect(within(panel).getByText('Bill not opened')).toBeInTheDocument();
     expect(within(panel).getByText('Faster than your usual time')).toBeInTheDocument();
     expect(within(panel).getAllByText(/Linked with missing this \(\+/)).toHaveLength(2);
@@ -183,6 +200,12 @@ describe('replay page', () => {
     expect(screen.queryByTestId('flag-detail')).not.toBeInTheDocument();
   });
 
+  it('does not call it a "miss" when the claim was not missed (failure case for the heading)', async () => {
+    await open({ ...REPLAY_MISSED, outcome: 'caught' });
+    expect(screen.getByRole('heading', { name: 'What was linked with this result' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /this miss/ })).not.toBeInTheDocument();
+  });
+
   it('hides the miss-probability sentence when miss_probability is null (failure case)', async () => {
     await open({ ...REPLAY_MISSED, miss_probability: null });
     expect(screen.queryByText(/Model estimate/)).not.toBeInTheDocument();
@@ -194,7 +217,7 @@ describe('replay page', () => {
     const labels = screen.getAllByTestId('sample-values');
     expect(labels).toHaveLength(2);
     expect(labels[0]).toHaveTextContent('Sample values');
-    expect(screen.getByRole('heading', { name: /Linked with missing this/ })).toContainElement(labels[0] as HTMLElement);
+    expect(screen.getByRole('heading', { name: /What was linked with this miss/ })).toContainElement(labels[0] as HTMLElement);
     expect(screen.getByTestId('miss-probability')).toContainElement(labels[1] as HTMLElement);
     expect(screen.getByTestId('miss-probability')).toHaveTextContent('71%');
     expect(screen.getByText('Bill not opened')).toBeInTheDocument();

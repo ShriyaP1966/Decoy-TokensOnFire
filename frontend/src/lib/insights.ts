@@ -152,7 +152,7 @@ export function teamInsight(pairs: Pairs): TeamInsight {
     const first = singles[0];
     return {
       tone: 'single',
-      text: `Main gap: only ${first?.nickname} caught ${ERROR_TYPE_LABEL[first?.type as ErrorType]}${singles.length > 1 ? `, and ${singles.length - 1} more ${plural(singles.length - 1, 'type depends', 'types depend')} on one person` : ''}. If they are away, nobody else would.`,
+      text: `Main gap: only ${first?.nickname} caught ${ERROR_TYPE_LABEL[first?.type as ErrorType]}${singles.length > 1 ? `, and ${singles.length - 1} more ${plural(singles.length - 1, 'type depends', 'types depend')} on one person` : ''}. Nobody else on the team caught ${singles.length > 1 ? 'them' : 'it'}.`,
       uncovered,
       singles,
       catchers,

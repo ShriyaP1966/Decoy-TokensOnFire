@@ -230,24 +230,7 @@ function PairBody({ pairs }: { pairs: Pairs }) {
         <li>
           <strong>{s.nameB}</strong> covers {label(ERROR_TYPES.filter((t) => s.b[t]))}.
         </li>
-        {s.both.length > 0 && <li>Both cover {label(s.both)}.</li>}
-        {s.onlyA.length > 0 && (
-          <li>
-            Only {s.nameA} covers {label(s.onlyA)}, so {s.nameB} relies on {s.nameA} for that.
-          </li>
-        )}
-        {s.onlyB.length > 0 && (
-          <li>
-            Only {s.nameB} covers {label(s.onlyB)}, so {s.nameA} relies on {s.nameB} for that.
-          </li>
-        )}
       </ul>
-
-      {s.uncovered.length > 0 && (
-        <p className="banner banner--warn" role="note" data-testid="uncovered">
-          <strong>Gap:</strong> nobody in this pair caught {label(s.uncovered)}. A third reviewer could close it.
-        </p>
-      )}
     </section>
   );
 }

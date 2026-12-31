@@ -11,12 +11,13 @@ vi.mock('motion/react', async (importOriginal) => {
 });
 
 describe('pairing with reduced motion', () => {
-  it('shows the joined shield straight away, with no sliding halves or replay button', () => {
+  it('shows both people\'s shields and the joined one straight away, with no replay button', () => {
     const best = PAIRS_FULL.best_pair;
     if (!best) throw new Error('fixture');
     renderPage(<PairShields summary={summarisePair(PAIRS_FULL, best)} />, '/');
     expect(screen.getByTestId('pair-shields')).toHaveAttribute('data-joined', 'true');
-    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getAllByRole('img')).toHaveLength(3);
+    expect(screen.getByRole('img', { name: /together/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /again/i })).not.toBeInTheDocument();
   });
 });

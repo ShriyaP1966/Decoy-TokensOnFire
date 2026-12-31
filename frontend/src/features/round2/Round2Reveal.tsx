@@ -9,7 +9,7 @@ import { isStubModel } from '../../lib/model';
  * The strongest moment on the site. Shown only on the Round 2 results page, after the round has ended:
  * the bird turns to face the reader, says "I learned your blind spot", then shows the error types it
  * chose, in order, with how the reader did on each.
- * Total animation is under 1.5 s and uses transform and opacity only; with reduced motion it is all there at once.
+ * Total animation is about 1.2 s and uses transform and opacity only; with reduced motion it is all there at once.
  */
 /** The picked kinds of mistake with how often each was picked, in the order they were first picked. */
 export function targetedRows(types: readonly ErrorType[]): { type: ErrorType; times: number }[] {
@@ -91,7 +91,7 @@ export function Round2Reveal({ results }: { results: Results }) {
                     className="reveal__chip"
                     initial={reduce ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: reduce ? 0 : 0.8 + i * 0.12 }}
+                    transition={{ duration: 0.35, delay: reduce ? 0 : 0.5 + i * 0.1 }}
                   >
                     <span className="reveal__rank" aria-hidden="true">
                       {i + 1}

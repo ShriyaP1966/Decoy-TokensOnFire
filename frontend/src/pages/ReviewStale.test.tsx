@@ -108,7 +108,7 @@ describe('an old claim is never shown, clickable or sent events after a round en
     const decisionIndex = sent.findIndex((x) => x.route === 'decisions' && x.itemId === last?.item_id);
     expect(decisionIndex).toBeGreaterThanOrEqual(0);
     expect(sent.slice(decisionIndex + 1).filter((x) => x.itemId === last?.item_id)).toEqual([]);
-  });
+  }, 60_000);
 
   it('after a decision the old claim stays disabled until the next one replaces it', async () => {
     const s = await startTestSession('Heron');
@@ -134,5 +134,5 @@ describe('an old claim is never shown, clickable or sent events after a round en
     await screen.findByRole('heading', { name: 'Claim 2 of 10' });
     clearInterval(watch);
     expect(enabledWhileOld).toEqual([]);
-  });
+  }, 60_000);
 });

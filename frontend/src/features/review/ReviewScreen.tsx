@@ -191,7 +191,7 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
         />
       </div>
 
-      <div className="decide" aria-live="polite">
+      <div className={`decide${flagging ? '' : ' decide--bar'}`} aria-live="polite">
         {error && (
           <div className="banner banner--warn" role="alert" data-testid="decision-error">
             <span>{error}</span>

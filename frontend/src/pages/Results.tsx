@@ -62,9 +62,6 @@ export default function Results() {
             {stored ? `Reviewer: ${stored.nickname}` : ''}
           </p>
         </div>
-        <span className="badge badge--signal" data-testid="early-signal">
-          Early signal
-        </span>
       </div>
 
       {getSession()?.round === 2 && (
