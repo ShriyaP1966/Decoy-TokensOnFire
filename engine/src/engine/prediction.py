@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
@@ -49,6 +50,19 @@ _LABELS = {
 }
 
 _MODEL_PATH = Path(__file__).resolve().parent / "data" / "model.json"
+@lru_cache(maxsize=1)
+def _load_model_data() -> dict[str, Any]:
+    if not _MODEL_PATH.exists():
+        raise RuntimeError("Trained model file is missing.")
+
+    data: Any = json.loads(
+        _MODEL_PATH.read_text(encoding="utf-8")
+    )
+
+    if not isinstance(data, dict):
+        raise RuntimeError("Trained model file must contain a JSON object.")
+
+    return data
 
 _model_state: dict[str, Any] | None = None
 
@@ -313,7 +327,11 @@ def evaluate_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _reason_label(feature_name: str, value: float) -> str:
+def _reason_label(
+    feature_name: str,
+    value: float,
+    feature_ranges: dict[str, Any],
+) -> str:
     """Convert internal model features into plain user-facing labels."""
 
     if feature_name.startswith("features__"):
@@ -337,7 +355,16 @@ def _reason_label(feature_name: str, value: float) -> str:
             )
 
         if name == "position":
-            return "Review position"
+            midpoint = (
+                float(feature_ranges["position"]["min"])
+                + float(feature_ranges["position"]["max"])
+            ) / 2
+
+            return (
+                "Early in the round"
+                if value <= midpoint
+                else "Later in the round"
+            )
 
         return "Review behaviour"
 
@@ -345,7 +372,6 @@ def _reason_label(feature_name: str, value: float) -> str:
         return "Harder-to-spot error" if value > 1 else "Error difficulty"
 
     return "Review pattern"
-
 
 def explain(features: dict[str, Any]) -> dict[str, Any]:
     """Predict miss probability using portable JSON model inference.
@@ -371,13 +397,17 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
 
     model_input, _ = _prepare_row(row)
 
-    if not _MODEL_PATH.exists():
-        raise RuntimeError("Trained model file is missing.")
+    model_data = _load_model_data()
+    feature_ranges = model_data["feature_ranges"]
 
-    model_data = json.loads(
-        _MODEL_PATH.read_text(encoding="utf-8")
-    )
+    for feature, bounds in feature_ranges.items():
+        key = f"features__{feature}"
+        raw_value = float(model_input.get(key, 0.0))
 
+        model_input[key] = min(
+            max(raw_value, float(bounds["min"])),
+            float(bounds["max"]),
+        )
     names = model_data["feature_names"]
     coefficients = model_data["coefficients"]
     averages = model_data["training_averages"]
@@ -440,7 +470,7 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
         reasons.append(
             {
                 "feature": name,
-                "label": _reason_label(name, value),
+                "label": _reason_label(name, value, feature_ranges),
                 "contribution": contribution,
             }
         )
@@ -449,7 +479,10 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
         reasons.append(
             {
                 "feature": "error_type",
-                "label": f"Error type: {model_input['error_type']}",
+                "label": (
+                    "Error type: "
+                    + str(model_input["error_type"]).replace("_", " ")
+                ),
                 "contribution": error_type_contribution,
             }
         )

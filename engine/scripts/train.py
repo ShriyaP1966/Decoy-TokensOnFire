@@ -1,4 +1,3 @@
-
 """Train and evaluate the simulated reviewer miss-prediction model."""
 
 import json
@@ -15,7 +14,7 @@ from engine.prediction import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / "src" / "engine" / "data" / "simulated_reviews.json"
+DATA_PATH = ROOT / "data" / "simulated_reviews.json"
 MODEL_PATH = ROOT / "src" / "engine" / "data" / "model.json"
 
 
@@ -31,6 +30,24 @@ def main() -> None:
     feature_names = vectorizer.get_feature_names_out().tolist()
     training_averages = np.asarray(matrix.mean(axis=0)).ravel().tolist()
 
+    feature_ranges = {
+        feature: {
+            "min": min(
+                float(row["features"][feature])
+                for row in rows
+            ),
+            "max": max(
+                float(row["features"][feature])
+                for row in rows
+            ),
+        }
+        for feature in (
+            "time_ratio",
+            "position",
+            "approvals_streak",
+        )
+    }
+
     metrics = evaluate_model(rows)
 
     model_data = {
@@ -45,6 +62,7 @@ def main() -> None:
         "coefficients": model.coef_[0].tolist(),
         "intercept": float(model.intercept_[0]),
         "training_averages": training_averages,
+        "feature_ranges": feature_ranges,
         "metrics": metrics,
     }
 
@@ -64,4 +82,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

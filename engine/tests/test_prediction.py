@@ -1,4 +1,7 @@
-﻿from typing import Any
+﻿import subprocess
+import sys
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -100,6 +103,29 @@ def test_explain_returns_valid_probability() -> None:
     assert result["model_version"]
     assert isinstance(result["reasons"], list)
 
+def test_explain_clamps_time_ratio_outside_training_range() -> None:
+    features = {
+        "error_type": "wrong_date",
+        "difficulty": 2,
+        "bill_opened": 0,
+        "target_section_opened": 0,
+        "position": 3,
+        "approvals_streak": 2,
+    }
+
+    normal_result = explain(
+        {**features, "time_ratio": 1.7999}
+    )
+
+    extreme_result = explain(
+        {**features, "time_ratio": 20}
+    )
+
+    assert (
+        extreme_result["miss_probability"]
+        == normal_result["miss_probability"]
+    )
+
 
 def test_explain_uses_plain_language_labels() -> None:
     train_model(make_rows())
@@ -174,5 +200,30 @@ def test_training_rejects_invalid_outcome() -> None:
     with pytest.raises(ValueError):
         train_model(rows)
 
+def test_explain_runs_without_ml_dependencies_in_fresh_process() -> None:
+    script = """
+import sys
+from engine.prediction import explain
 
+result = explain({
+    "error_type": "wrong_date",
+    "difficulty": 2,
+    "bill_opened": 0,
+    "target_section_opened": 0,
+    "time_ratio": 20,
+    "position": 3,
+    "approvals_streak": 2,
+})
+
+assert 0 <= result["miss_probability"] <= 1
+
+for module in ("numpy", "sklearn", "scipy", "shap"):
+    assert module not in sys.modules, module
+"""
+
+    subprocess.run(
+        [sys.executable, "-c", script],
+        check=True,
+        cwd=Path(__file__).resolve().parents[1],
+    )
 
