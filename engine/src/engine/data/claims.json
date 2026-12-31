@@ -1,0 +1,2534 @@
+[
+  {
+    "claim_ref": "DEC-1001",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1001",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Aditya Iyer",
+        "age": 25,
+        "gender": "Male"
+      },
+      "admission_date": "2025-01-26",
+      "discharge_date": "2025-02-02",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12126
+        },
+        {
+          "label": "Surgery",
+          "amount": 45003
+        },
+        {
+          "label": "Medicines",
+          "amount": 3414
+        }
+      ],
+      "total_amount": 60543,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditya Iyer, 25, Male",
+      "dates": "2025-01-26 to 2025-02-02",
+      "amounts": "Room charges: ₹12,126, Surgery: ₹45,003, Medicines: ₹3,414, Total: ₹60,543",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1002",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1002",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 24,
+        "gender": "Female"
+      },
+      "admission_date": "2026-07-13",
+      "discharge_date": "2026-07-15",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10418
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 7228
+        },
+        {
+          "label": "Medicines",
+          "amount": 1630
+        }
+      ],
+      "total_amount": 19276,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 24, Female",
+      "dates": "2026-07-13 to 2026-07-15",
+      "amounts": "Room charges: ₹10,418, X-ray and consultation: ₹7,228, Medicines: ₹1,630, Total amount: ₹19,276",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1003",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1003",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 31,
+        "gender": "Female"
+      },
+      "admission_date": "2025-08-27",
+      "discharge_date": "2025-09-02",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9465
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 4608
+        },
+        {
+          "label": "Medicines",
+          "amount": 5298
+        }
+      ],
+      "total_amount": 19371,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 31, Female",
+      "dates": "2025-08-27 to 2025-09-02",
+      "amounts": "Room charges: ₹9,465, Laboratory tests: ₹4,608, Medicines: ₹5,298, Total amount: ₹19,371",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1004",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1004",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 59,
+        "gender": "Female"
+      },
+      "admission_date": "2026-07-13",
+      "discharge_date": "2026-07-18",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13902
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52839
+        },
+        {
+          "label": "Medicines",
+          "amount": 5913
+        }
+      ],
+      "total_amount": 72654,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 59, Female",
+      "dates": "2026-07-13 to 2026-07-18",
+      "amounts": "Room charges: ₹13,902, Surgical procedure: ₹52,839, Medicines: ₹5,913, Total amount: ₹72,654",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1005",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1005",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Reyansh Gupta",
+        "age": 73,
+        "gender": "Male"
+      },
+      "admission_date": "2025-01-07",
+      "discharge_date": "2025-01-10",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12859
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 8231
+        },
+        {
+          "label": "Medicines",
+          "amount": 5393
+        }
+      ],
+      "total_amount": 26483,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Reyansh Gupta, 73, Male",
+      "dates": "2025-01-07 to 2025-01-10",
+      "amounts": "Room charges: ₹12,859, Diagnostic tests: ₹8,231, Medicines: ₹5,393, Total amount: ₹26,483",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1006",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1006",
+      "hospital": "Cityline Medical Centre",
+      "patient": {
+        "name": "Rohan Patel",
+        "age": 31,
+        "gender": "Male"
+      },
+      "admission_date": "2025-12-11",
+      "discharge_date": "2025-12-13",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11379
+        },
+        {
+          "label": "Surgery",
+          "amount": 45556
+        },
+        {
+          "label": "Medicines",
+          "amount": 2896
+        }
+      ],
+      "total_amount": 59831,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Rohan Patel, 31, Male",
+      "dates": "2025-12-11 to 2025-12-13",
+      "amounts": "Room charges: ₹11,379, Surgery: ₹45,556, Medicines: ₹2,896, Total: ₹59,831",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1007",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1007",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Aditi Verma",
+        "age": 40,
+        "gender": "Female"
+      },
+      "admission_date": "2026-09-11",
+      "discharge_date": "2026-09-15",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11305
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 5677
+        },
+        {
+          "label": "Medicines",
+          "amount": 4488
+        }
+      ],
+      "total_amount": 21470,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditi Verma, 40, Female",
+      "dates": "2026-09-11 to 2026-09-15",
+      "amounts": "Room charges: ₹11,305, X-ray and consultation: ₹5,677, Medicines: ₹4,488, Total amount: ₹21,470",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1008",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1008",
+      "hospital": "Cityline Medical Centre",
+      "patient": {
+        "name": "Vivaan Das",
+        "age": 25,
+        "gender": "Male"
+      },
+      "admission_date": "2026-01-23",
+      "discharge_date": "2026-01-25",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9261
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 5700
+        },
+        {
+          "label": "Medicines",
+          "amount": 6397
+        }
+      ],
+      "total_amount": 21358,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Vivaan Das, 25, Male",
+      "dates": "2026-01-23 to 2026-01-25",
+      "amounts": "Room charges: ₹9,261, Laboratory tests: ₹5,700, Medicines: ₹6,397, Total amount: ₹21,358",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1009",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1009",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Sara Khan",
+        "age": 30,
+        "gender": "Female"
+      },
+      "admission_date": "2025-03-13",
+      "discharge_date": "2025-03-15",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 15708
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 51933
+        },
+        {
+          "label": "Medicines",
+          "amount": 6666
+        }
+      ],
+      "total_amount": 74307,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Sara Khan, 30, Female",
+      "dates": "2025-03-13 to 2025-03-15",
+      "amounts": "Room charges: ₹15,708, Surgical procedure: ₹51,933, Medicines: ₹6,666, Total amount: ₹74,307",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1010",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1010",
+      "hospital": "Cityline Medical Centre",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 72,
+        "gender": "Female"
+      },
+      "admission_date": "2025-08-27",
+      "discharge_date": "2025-08-29",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11556
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 7638
+        },
+        {
+          "label": "Medicines",
+          "amount": 5857
+        }
+      ],
+      "total_amount": 25051,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 72, Female",
+      "dates": "2025-08-27 to 2025-08-29",
+      "amounts": "Room charges: ₹11,556, Diagnostic tests: ₹7,638, Medicines: ₹5,857, Total amount: ₹25,051",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1011",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1011",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Rohan Patel",
+        "age": 41,
+        "gender": "Male"
+      },
+      "admission_date": "2025-12-30",
+      "discharge_date": "2026-01-02",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13745
+        },
+        {
+          "label": "Surgery",
+          "amount": 45093
+        },
+        {
+          "label": "Medicines",
+          "amount": 5374
+        }
+      ],
+      "total_amount": 64212,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Rohan Patel, 41, Male",
+      "dates": "2025-12-30 to 2026-01-02",
+      "amounts": "Room charges: ₹13,745, Surgery: ₹45,093, Medicines: ₹5,374, Total amount: ₹64,212",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1012",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1012",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Sara Khan",
+        "age": 58,
+        "gender": "Female"
+      },
+      "admission_date": "2025-06-25",
+      "discharge_date": "2025-07-01",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10986
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 6502
+        },
+        {
+          "label": "Medicines",
+          "amount": 2169
+        }
+      ],
+      "total_amount": 19657,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Sara Khan, 58, Female",
+      "dates": "2025-06-25 to 2025-07-01",
+      "amounts": "Room charges: ₹10,986, X-ray and consultation: ₹6,502, Medicines: ₹2,169, Total amount: ₹19,657",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1013",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1013",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Arjun Rao",
+        "age": 35,
+        "gender": "Male"
+      },
+      "admission_date": "2026-07-25",
+      "discharge_date": "2026-07-28",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9804
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 5828
+        },
+        {
+          "label": "Medicines",
+          "amount": 6452
+        }
+      ],
+      "total_amount": 22084,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Arjun Rao, 35, Male",
+      "dates": "2026-07-25 to 2026-07-28",
+      "amounts": "Room charges: ₹9,804, Laboratory tests: ₹5,828, Medicines: ₹6,452, Total amount: ₹22,084",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1014",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1014",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Isha Nair",
+        "age": 70,
+        "gender": "Female"
+      },
+      "admission_date": "2025-02-02",
+      "discharge_date": "2025-02-06",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 14643
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52096
+        },
+        {
+          "label": "Medicines",
+          "amount": 3771
+        }
+      ],
+      "total_amount": 70510,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Isha Nair, 70, Female",
+      "dates": "2025-02-02 to 2025-02-06",
+      "amounts": "Room charges: ₹14,643, Surgical procedure: ₹52,096, Medicines: ₹3,771, Total amount: ₹70,510",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1015",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1015",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Ibrahim Sheikh",
+        "age": 54,
+        "gender": "Male"
+      },
+      "admission_date": "2025-11-19",
+      "discharge_date": "2025-11-22",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12684
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 8544
+        },
+        {
+          "label": "Medicines",
+          "amount": 5620
+        }
+      ],
+      "total_amount": 26848,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ibrahim Sheikh, 54, Male",
+      "dates": "2025-11-19 to 2025-11-22",
+      "amounts": "Room charges: ₹12,684, Diagnostic tests: ₹8,544, Medicines: ₹5,620, Total amount: ₹26,848",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1016",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1016",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Rohan Patel",
+        "age": 34,
+        "gender": "Male"
+      },
+      "admission_date": "2025-05-23",
+      "discharge_date": "2025-05-26",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 14051
+        },
+        {
+          "label": "Surgery",
+          "amount": 46299
+        },
+        {
+          "label": "Medicines",
+          "amount": 4707
+        }
+      ],
+      "total_amount": 65057,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Rohan Patel, 34, Male",
+      "dates": "2025-05-23 to 2025-05-26",
+      "amounts": "Room charges: ₹14,051, Surgery: ₹46,299, Medicines: ₹4,707, Total: ₹65,057",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1017",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1017",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 55,
+        "gender": "Female"
+      },
+      "admission_date": "2026-03-15",
+      "discharge_date": "2026-03-21",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9635
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 6982
+        },
+        {
+          "label": "Medicines",
+          "amount": 2398
+        }
+      ],
+      "total_amount": 19015,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 55, Female",
+      "dates": "2026-03-15, 2026-03-21",
+      "amounts": "Room charges: ₹9,635, X-ray and consultation: ₹6,982, Medicines: ₹2,398, Total amount: ₹19,015",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1018",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1018",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Vivaan Das",
+        "age": 49,
+        "gender": "Male"
+      },
+      "admission_date": "2025-04-04",
+      "discharge_date": "2025-04-06",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10527
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 4949
+        },
+        {
+          "label": "Medicines",
+          "amount": 3626
+        }
+      ],
+      "total_amount": 19102,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Vivaan Das, 49, Male",
+      "dates": "2025-04-04 to 2025-04-06",
+      "amounts": "Room charges: ₹10,527, Laboratory tests: ₹4,949, Medicines: ₹3,626, Total amount: ₹19,102",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1019",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1019",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Reyansh Gupta",
+        "age": 61,
+        "gender": "Male"
+      },
+      "admission_date": "2026-03-09",
+      "discharge_date": "2026-03-15",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13260
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52576
+        },
+        {
+          "label": "Medicines",
+          "amount": 5063
+        }
+      ],
+      "total_amount": 70899,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Reyansh Gupta, 61, Male",
+      "dates": "2026-03-09 to 2026-03-15",
+      "amounts": "Room charges: ₹13,260, Surgical procedure: ₹52,576, Medicines: ₹5,063, Total amount: ₹70,899",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1020",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1020",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Vivaan Das",
+        "age": 34,
+        "gender": "Male"
+      },
+      "admission_date": "2026-07-21",
+      "discharge_date": "2026-07-23",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12786
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 9452
+        },
+        {
+          "label": "Medicines",
+          "amount": 4469
+        }
+      ],
+      "total_amount": 26707,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Vivaan Das, 34, Male",
+      "dates": "2026-07-21 to 2026-07-23",
+      "amounts": "Room charges: ₹12,786, Diagnostic tests: ₹9,452, Medicines: ₹4,469, Total amount: ₹26,707",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1021",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1021",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Reyansh Gupta",
+        "age": 59,
+        "gender": "Male"
+      },
+      "admission_date": "2025-12-15",
+      "discharge_date": "2025-12-17",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12202
+        },
+        {
+          "label": "Surgery",
+          "amount": 45780
+        },
+        {
+          "label": "Medicines",
+          "amount": 3147
+        }
+      ],
+      "total_amount": 61129,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Reyansh Gupta, 59, Male",
+      "dates": "2025-12-15 to 2025-12-17",
+      "amounts": "Room charges: ₹12,202, Surgery: ₹45,780, Medicines: ₹3,147, Total: ₹61,129",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1022",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1022",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Aarav Mehta",
+        "age": 64,
+        "gender": "Male"
+      },
+      "admission_date": "2025-09-27",
+      "discharge_date": "2025-10-03",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11120
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 6231
+        },
+        {
+          "label": "Medicines",
+          "amount": 3579
+        }
+      ],
+      "total_amount": 20930,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aarav Mehta, 64, Male",
+      "dates": "2025-09-27 to 2025-10-03",
+      "amounts": "Room charges: ₹11,120, X-ray and consultation: ₹6,231, Medicines: ₹3,579, Total amount: ₹20,930",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1023",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1023",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Aditi Verma",
+        "age": 58,
+        "gender": "Female"
+      },
+      "admission_date": "2025-11-02",
+      "discharge_date": "2025-11-09",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9079
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 6994
+        },
+        {
+          "label": "Medicines",
+          "amount": 3814
+        }
+      ],
+      "total_amount": 19887,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditi Verma, 58, Female",
+      "dates": "2025-11-02 to 2025-11-09",
+      "amounts": "Room charges: ₹9,079, Laboratory tests: ₹6,994, Medicines: ₹3,814, Total amount: ₹19,887",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1024",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1024",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Diya Kulkarni",
+        "age": 66,
+        "gender": "Female"
+      },
+      "admission_date": "2025-06-15",
+      "discharge_date": "2025-06-21",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 16905
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 54189
+        },
+        {
+          "label": "Medicines",
+          "amount": 7278
+        }
+      ],
+      "total_amount": 78372,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Diya Kulkarni, 66, Female",
+      "dates": "2025-06-15 to 2025-06-21",
+      "amounts": "Room charges: ₹16,905, Surgical procedure: ₹54,189, Medicines: ₹7,278, Total amount: ₹78,372",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1025",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1025",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Sara Khan",
+        "age": 38,
+        "gender": "Female"
+      },
+      "admission_date": "2026-05-16",
+      "discharge_date": "2026-05-18",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10458
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 10305
+        },
+        {
+          "label": "Medicines",
+          "amount": 5486
+        }
+      ],
+      "total_amount": 26249,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Sara Khan, 38, Female",
+      "dates": "2026-05-16 to 2026-05-18",
+      "amounts": "Room charges: ₹10,458, Diagnostic tests: ₹10,305, Medicines: ₹5,486, Total amount: ₹26,249",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1026",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1026",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Isha Nair",
+        "age": 21,
+        "gender": "Female"
+      },
+      "admission_date": "2025-09-04",
+      "discharge_date": "2025-09-10",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 14878
+        },
+        {
+          "label": "Surgery",
+          "amount": 44322
+        },
+        {
+          "label": "Medicines",
+          "amount": 2850
+        }
+      ],
+      "total_amount": 62050,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Isha Nair, 21, Female",
+      "dates": "2025-09-04 to 2025-09-10",
+      "amounts": "Room charges: ₹14,878, Surgery: ₹44,322, Medicines: ₹2,850, Total amount: ₹62,050",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1027",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1027",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Aditi Verma",
+        "age": 22,
+        "gender": "Female"
+      },
+      "admission_date": "2026-06-30",
+      "discharge_date": "2026-07-03",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 8525
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 8202
+        },
+        {
+          "label": "Medicines",
+          "amount": 3446
+        }
+      ],
+      "total_amount": 20173,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditi Verma, 22, Female",
+      "dates": "2026-06-30 to 2026-07-03",
+      "amounts": "Room charges: ₹8,525, X-ray and consultation: ₹8,202, Medicines: ₹3,446, Total amount: ₹20,173",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1028",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1028",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Kabir Shah",
+        "age": 51,
+        "gender": "Male"
+      },
+      "admission_date": "2026-09-14",
+      "discharge_date": "2026-09-19",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10950
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 5367
+        },
+        {
+          "label": "Medicines",
+          "amount": 6804
+        }
+      ],
+      "total_amount": 23121,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kabir Shah, 51, Male",
+      "dates": "2026-09-14 to 2026-09-19",
+      "amounts": "Room charges: ₹10,950, Laboratory tests: ₹5,367, Medicines: ₹6,804, Total amount: ₹23,121",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1029",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1029",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 37,
+        "gender": "Female"
+      },
+      "admission_date": "2026-02-13",
+      "discharge_date": "2026-02-20",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 15661
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52529
+        },
+        {
+          "label": "Medicines",
+          "amount": 5294
+        }
+      ],
+      "total_amount": 73484,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 37, Female",
+      "dates": "2026-02-13 to 2026-02-20",
+      "amounts": "Room charges: ₹15,661, Surgical procedure: ₹52,529, Medicines: ₹5,294, Total amount: ₹73,484",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1030",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1030",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 33,
+        "gender": "Female"
+      },
+      "admission_date": "2025-08-19",
+      "discharge_date": "2025-08-21",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11384
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 6586
+        },
+        {
+          "label": "Medicines",
+          "amount": 6409
+        }
+      ],
+      "total_amount": 24379,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 33, Female",
+      "dates": "2025-08-19 to 2025-08-21",
+      "amounts": "Room charges: ₹11,384, Diagnostic tests: ₹6,586, Medicines: ₹6,409, Total amount: ₹24,379",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1031",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1031",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Sara Khan",
+        "age": 32,
+        "gender": "Female"
+      },
+      "admission_date": "2025-01-08",
+      "discharge_date": "2025-01-10",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13899
+        },
+        {
+          "label": "Surgery",
+          "amount": 46584
+        },
+        {
+          "label": "Medicines",
+          "amount": 2741
+        }
+      ],
+      "total_amount": 63224,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Sara Khan, 32, Female",
+      "dates": "2025-01-08 to 2025-01-10",
+      "amounts": "Room charges: ₹13,899, Surgery: ₹46,584, Medicines: ₹2,741, Total: ₹63,224",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1032",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1032",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 75,
+        "gender": "Female"
+      },
+      "admission_date": "2025-02-02",
+      "discharge_date": "2025-02-06",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 8290
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 7605
+        },
+        {
+          "label": "Medicines",
+          "amount": 2474
+        }
+      ],
+      "total_amount": 18369,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 75, Female",
+      "dates": "2025-02-02 to 2025-02-06",
+      "amounts": "Room charges: ₹8,290, X-ray and consultation: ₹7,605, Medicines: ₹2,474, Total amount: ₹18,369",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1033",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1033",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Aditya Iyer",
+        "age": 49,
+        "gender": "Male"
+      },
+      "admission_date": "2025-08-08",
+      "discharge_date": "2025-08-14",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 7541
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 7462
+        },
+        {
+          "label": "Medicines",
+          "amount": 6831
+        }
+      ],
+      "total_amount": 21834,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditya Iyer, 49, Male",
+      "dates": "2025-08-08 to 2025-08-14",
+      "amounts": "Room charges: ₹7,541, Laboratory tests: ₹7,462, Medicines: ₹6,831, Total amount: ₹21,834",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1034",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1034",
+      "hospital": "Riverbend Hospital",
+      "patient": {
+        "name": "Isha Nair",
+        "age": 68,
+        "gender": "Female"
+      },
+      "admission_date": "2026-04-30",
+      "discharge_date": "2026-05-05",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13779
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 51386
+        },
+        {
+          "label": "Medicines",
+          "amount": 3897
+        }
+      ],
+      "total_amount": 69062,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Isha Nair, 68, Female",
+      "dates": "2026-04-30 to 2026-05-05",
+      "amounts": "Room charges: ₹13,779, Surgical procedure: ₹51,386, Medicines: ₹3,897, Total amount: ₹69,062",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1035",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1035",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Diya Kulkarni",
+        "age": 45,
+        "gender": "Female"
+      },
+      "admission_date": "2026-02-25",
+      "discharge_date": "2026-03-02",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13538
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 9486
+        },
+        {
+          "label": "Medicines",
+          "amount": 4221
+        }
+      ],
+      "total_amount": 27245,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Diya Kulkarni, 45, Female",
+      "dates": "2026-02-25 to 2026-03-02",
+      "amounts": "Room charges: ₹13,538, Diagnostic tests: ₹9,486, Medicines: ₹4,221, Total amount: ₹27,245",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1036",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1036",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Aarav Mehta",
+        "age": 43,
+        "gender": "Male"
+      },
+      "admission_date": "2025-12-14",
+      "discharge_date": "2025-12-16",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12018
+        },
+        {
+          "label": "Surgery",
+          "amount": 44784
+        },
+        {
+          "label": "Medicines",
+          "amount": 3279
+        }
+      ],
+      "total_amount": 60081,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aarav Mehta, 43, Male",
+      "dates": "2025-12-14 to 2025-12-16",
+      "amounts": "Room charges: ₹12,018, Surgery: ₹44,784, Medicines: ₹3,279, Total amount: ₹60,081",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1037",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1037",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Rohan Patel",
+        "age": 45,
+        "gender": "Male"
+      },
+      "admission_date": "2025-07-07",
+      "discharge_date": "2025-07-11",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9894
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 6523
+        },
+        {
+          "label": "Medicines",
+          "amount": 5081
+        }
+      ],
+      "total_amount": 21498,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Rohan Patel, 45, Male",
+      "dates": "2025-07-07 to 2025-07-11",
+      "amounts": "Room charges: ₹9,894, X-ray and consultation: ₹6,523, Medicines: ₹5,081, Total amount: ₹21,498",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1038",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1038",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Meera Joshi",
+        "age": 69,
+        "gender": "Female"
+      },
+      "admission_date": "2026-07-18",
+      "discharge_date": "2026-07-20",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 7207
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 7171
+        },
+        {
+          "label": "Medicines",
+          "amount": 5214
+        }
+      ],
+      "total_amount": 19592,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Meera Joshi, 69, Female",
+      "dates": "2026-07-18 to 2026-07-20",
+      "amounts": "Room charges: ₹7,207, Laboratory tests: ₹7,171, Medicines: ₹5,214, Total amount: ₹19,592",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1039",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1039",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 66,
+        "gender": "Female"
+      },
+      "admission_date": "2025-08-31",
+      "discharge_date": "2025-09-03",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 14664
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52989
+        },
+        {
+          "label": "Medicines",
+          "amount": 5471
+        }
+      ],
+      "total_amount": 73124,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 66, Female",
+      "dates": "2025-08-31 to 2025-09-03",
+      "amounts": "Room charges: ₹14,664, Surgical procedure: ₹52,989, Medicines: ₹5,471, Total amount: ₹73,124",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1040",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1040",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Aditi Verma",
+        "age": 43,
+        "gender": "Female"
+      },
+      "admission_date": "2025-03-02",
+      "discharge_date": "2025-03-05",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11552
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 6508
+        },
+        {
+          "label": "Medicines",
+          "amount": 5599
+        }
+      ],
+      "total_amount": 23659,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditi Verma, 43, Female",
+      "dates": "2025-03-02 to 2025-03-05",
+      "amounts": "Room charges: ₹11,552, Diagnostic tests: ₹6,508, Medicines: ₹5,599, Total amount: ₹23,659",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1041",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1041",
+      "hospital": "Unity Multispeciality Hospital",
+      "patient": {
+        "name": "Ibrahim Sheikh",
+        "age": 68,
+        "gender": "Male"
+      },
+      "admission_date": "2026-04-11",
+      "discharge_date": "2026-04-15",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12732
+        },
+        {
+          "label": "Surgery",
+          "amount": 46853
+        },
+        {
+          "label": "Medicines",
+          "amount": 6421
+        }
+      ],
+      "total_amount": 66006,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ibrahim Sheikh, 68, Male",
+      "dates": "2026-04-11 to 2026-04-15",
+      "amounts": "Room charges: ₹12,732, Surgery: ₹46,853, Medicines: ₹6,421, Total: ₹66,006",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1042",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1042",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Rohan Patel",
+        "age": 30,
+        "gender": "Male"
+      },
+      "admission_date": "2025-10-31",
+      "discharge_date": "2025-11-03",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11967
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 5739
+        },
+        {
+          "label": "Medicines",
+          "amount": 3872
+        }
+      ],
+      "total_amount": 21578,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Rohan Patel, 30, Male",
+      "dates": "2025-10-31 to 2025-11-03",
+      "amounts": "Room charges: ₹11,967, X-ray and consultation: ₹5,739, Medicines: ₹3,872, Total amount: ₹21,578",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1043",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1043",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 38,
+        "gender": "Female"
+      },
+      "admission_date": "2025-02-28",
+      "discharge_date": "2025-03-02",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9392
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 6452
+        },
+        {
+          "label": "Medicines",
+          "amount": 5059
+        }
+      ],
+      "total_amount": 20903,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 38, Female",
+      "dates": "2025-02-28 to 2025-03-02",
+      "amounts": "Room charges: ₹9,392, Laboratory tests: ₹6,452, Medicines: ₹5,059, Total amount: ₹20,903",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1044",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1044",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Aarav Mehta",
+        "age": 50,
+        "gender": "Male"
+      },
+      "admission_date": "2025-03-24",
+      "discharge_date": "2025-03-27",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13280
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 53437
+        },
+        {
+          "label": "Medicines",
+          "amount": 3778
+        }
+      ],
+      "total_amount": 70495,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aarav Mehta, 50, Male",
+      "dates": "2025-03-24 to 2025-03-27",
+      "amounts": "Room charges: ₹13,280, Surgical procedure: ₹53,437, Medicines: ₹3,778, Total amount: ₹70,495",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1045",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1045",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Arjun Rao",
+        "age": 25,
+        "gender": "Male"
+      },
+      "admission_date": "2026-08-07",
+      "discharge_date": "2026-08-10",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12371
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 8935
+        },
+        {
+          "label": "Medicines",
+          "amount": 4162
+        }
+      ],
+      "total_amount": 25468,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Arjun Rao, 25, Male",
+      "dates": "2026-08-07, 2026-08-10",
+      "amounts": "Room charges: ₹12,371, Diagnostic tests: ₹8,935, Medicines: ₹4,162, Total amount: ₹25,468",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1046",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1046",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Arjun Rao",
+        "age": 60,
+        "gender": "Male"
+      },
+      "admission_date": "2026-08-21",
+      "discharge_date": "2026-08-27",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13141
+        },
+        {
+          "label": "Surgery",
+          "amount": 45295
+        },
+        {
+          "label": "Medicines",
+          "amount": 6328
+        }
+      ],
+      "total_amount": 64764,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Arjun Rao, 60, Male",
+      "dates": "2026-08-21 to 2026-08-27",
+      "amounts": "Room charges: ₹13,141, Surgery: ₹45,295, Medicines: ₹6,328, Total: ₹64,764",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1047",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1047",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Isha Nair",
+        "age": 60,
+        "gender": "Female"
+      },
+      "admission_date": "2025-11-18",
+      "discharge_date": "2025-11-21",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9087
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 7121
+        },
+        {
+          "label": "Medicines",
+          "amount": 2036
+        }
+      ],
+      "total_amount": 18244,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Isha Nair, 60, Female",
+      "dates": "2025-11-18 to 2025-11-21",
+      "amounts": "Room charges: ₹9,087, X-ray and consultation: ₹7,121, Medicines: ₹2,036, Total amount: ₹18,244",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1048",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1048",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Meera Joshi",
+        "age": 38,
+        "gender": "Female"
+      },
+      "admission_date": "2025-03-16",
+      "discharge_date": "2025-03-18",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 8877
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 7044
+        },
+        {
+          "label": "Medicines",
+          "amount": 5306
+        }
+      ],
+      "total_amount": 21227,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Meera Joshi, 38, Female",
+      "dates": "2025-03-16 to 2025-03-18",
+      "amounts": "Room charges: ₹8,877, Laboratory tests: ₹7,044, Medicines: ₹5,306, Total amount: ₹21,227",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1049",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1049",
+      "hospital": "Cityline Medical Centre",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 52,
+        "gender": "Female"
+      },
+      "admission_date": "2025-08-07",
+      "discharge_date": "2025-08-13",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 14086
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 51542
+        },
+        {
+          "label": "Medicines",
+          "amount": 7322
+        }
+      ],
+      "total_amount": 72950,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 52, Female",
+      "dates": "2025-08-07 to 2025-08-13",
+      "amounts": "Room charges: ₹14,086, Surgical procedure: ₹51,542, Medicines: ₹7,322, Total amount: ₹72,950",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1050",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1050",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Ibrahim Sheikh",
+        "age": 22,
+        "gender": "Male"
+      },
+      "admission_date": "2025-09-08",
+      "discharge_date": "2025-09-12",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11167
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 7146
+        },
+        {
+          "label": "Medicines",
+          "amount": 5794
+        }
+      ],
+      "total_amount": 24107,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ibrahim Sheikh, 22, Male",
+      "dates": "2025-09-08 to 2025-09-12",
+      "amounts": "Room charges: ₹11,167, Diagnostic tests: ₹7,146, Medicines: ₹5,794, Total amount: ₹24,107",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1051",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1051",
+      "hospital": "Greenfield Health Institute",
+      "patient": {
+        "name": "Sara Khan",
+        "age": 69,
+        "gender": "Female"
+      },
+      "admission_date": "2026-06-26",
+      "discharge_date": "2026-06-28",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13735
+        },
+        {
+          "label": "Surgery",
+          "amount": 47346
+        },
+        {
+          "label": "Medicines",
+          "amount": 4771
+        }
+      ],
+      "total_amount": 65852,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Sara Khan, 69, Female",
+      "dates": "2026-06-26 to 2026-06-28",
+      "amounts": "Room charges: ₹13,735, Surgery: ₹47,346, Medicines: ₹4,771, Total: ₹65,852",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1052",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1052",
+      "hospital": "Lotus Care Hospital",
+      "patient": {
+        "name": "Ibrahim Sheikh",
+        "age": 60,
+        "gender": "Male"
+      },
+      "admission_date": "2025-04-17",
+      "discharge_date": "2025-04-20",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9083
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 5972
+        },
+        {
+          "label": "Medicines",
+          "amount": 5144
+        }
+      ],
+      "total_amount": 20199,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ibrahim Sheikh, 60, Male",
+      "dates": "2025-04-17 to 2025-04-20",
+      "amounts": "Room charges: ₹9,083, X-ray and consultation: ₹5,972, Medicines: ₹5,144, Total amount: ₹20,199",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1053",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1053",
+      "hospital": "Cityline Medical Centre",
+      "patient": {
+        "name": "Kavya Reddy",
+        "age": 53,
+        "gender": "Female"
+      },
+      "admission_date": "2025-06-09",
+      "discharge_date": "2025-06-13",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 8154
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 6977
+        },
+        {
+          "label": "Medicines",
+          "amount": 3862
+        }
+      ],
+      "total_amount": 18993,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Kavya Reddy, 53, Female",
+      "dates": "2025-06-09 to 2025-06-13",
+      "amounts": "Room charges: ₹8,154, Laboratory tests: ₹6,977, Medicines: ₹3,862, Total amount: ₹18,993",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1054",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1054",
+      "hospital": "Sunrise Multispeciality Hospital",
+      "patient": {
+        "name": "Isha Nair",
+        "age": 61,
+        "gender": "Female"
+      },
+      "admission_date": "2026-10-12",
+      "discharge_date": "2026-10-16",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 15070
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 53001
+        },
+        {
+          "label": "Medicines",
+          "amount": 4528
+        }
+      ],
+      "total_amount": 72599,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Isha Nair, 61, Female",
+      "dates": "2026-10-12 to 2026-10-16",
+      "amounts": "Room charges: ₹15,070, Surgical procedure: ₹53,001, Medicines: ₹4,528, Total amount: ₹72,599",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1055",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1055",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Ananya Sharma",
+        "age": 58,
+        "gender": "Female"
+      },
+      "admission_date": "2026-03-10",
+      "discharge_date": "2026-03-14",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 10180
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 6514
+        },
+        {
+          "label": "Medicines",
+          "amount": 5366
+        }
+      ],
+      "total_amount": 22060,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Ananya Sharma, 58, Female",
+      "dates": "2026-03-10 to 2026-03-14",
+      "amounts": "Room charges: ₹10,180, Diagnostic tests: ₹6,514, Medicines: ₹5,366, Total amount: ₹22,060",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1056",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1056",
+      "hospital": "Riverbend Hospital",
+      "patient": {
+        "name": "Aditya Iyer",
+        "age": 34,
+        "gender": "Male"
+      },
+      "admission_date": "2025-06-15",
+      "discharge_date": "2025-06-22",
+      "diagnosis": "Appendicitis",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 12809
+        },
+        {
+          "label": "Surgery",
+          "amount": 46259
+        },
+        {
+          "label": "Medicines",
+          "amount": 5390
+        }
+      ],
+      "total_amount": 64458,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditya Iyer, 34, Male",
+      "dates": "2025-06-15 to 2025-06-22",
+      "amounts": "Room charges: ₹12,809, Surgery: ₹46,259, Medicines: ₹5,390, Total amount: ₹64,458",
+      "exclusions": "Cosmetic treatment, Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1057",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1057",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Vivaan Das",
+        "age": 18,
+        "gender": "Male"
+      },
+      "admission_date": "2025-04-25",
+      "discharge_date": "2025-04-27",
+      "diagnosis": "Knee injury",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 11870
+        },
+        {
+          "label": "X-ray and consultation",
+          "amount": 9117
+        },
+        {
+          "label": "Medicines",
+          "amount": 4330
+        }
+      ],
+      "total_amount": 25317,
+      "exclusions": [
+        "Physiotherapy after discharge",
+        "Cosmetic treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Vivaan Das, 18, Male",
+      "dates": "2025-04-25, 2025-04-27",
+      "amounts": "Room charges: ₹11,870, X-ray and consultation: ₹9,117, Medicines: ₹4,330, Total amount: ₹25,317",
+      "exclusions": "Physiotherapy after discharge, Cosmetic treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1058",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1058",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Vivaan Das",
+        "age": 20,
+        "gender": "Male"
+      },
+      "admission_date": "2026-01-14",
+      "discharge_date": "2026-01-20",
+      "diagnosis": "Dengue fever",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 9263
+        },
+        {
+          "label": "Laboratory tests",
+          "amount": 5106
+        },
+        {
+          "label": "Medicines",
+          "amount": 4760
+        }
+      ],
+      "total_amount": 19129,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Vivaan Das, 20, Male",
+      "dates": "2026-01-14, 2026-01-20",
+      "amounts": "Room charges: ₹9,263, Laboratory tests: ₹5,106, Medicines: ₹4,760, Total amount: ₹19,129",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  },
+  {
+    "claim_ref": "DEC-1059",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1059",
+      "hospital": "Sahyadri General Hospital",
+      "patient": {
+        "name": "Aarav Mehta",
+        "age": 37,
+        "gender": "Male"
+      },
+      "admission_date": "2026-01-09",
+      "discharge_date": "2026-01-11",
+      "diagnosis": "Gallbladder stones",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 16681
+        },
+        {
+          "label": "Surgical procedure",
+          "amount": 52465
+        },
+        {
+          "label": "Medicines",
+          "amount": 4360
+        }
+      ],
+      "total_amount": 73506,
+      "exclusions": [
+        "Cosmetic treatment",
+        "Non-medical expenses"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aarav Mehta, 37, Male",
+      "dates": "2026-01-09 to 2026-01-11",
+      "amounts": "Room charges: ₹16,681, Surgical procedure: ₹52,465, Medicines: ₹4,360, Total amount: ₹73,506",
+      "exclusions": "Cosmetic treatment, Non-medical expenses",
+      "recommendation": "Review the claim against the policy."
+    }
+  },
+  {
+    "claim_ref": "DEC-1060",
+    "data_version": "v1",
+    "bill": {
+      "claim_ref": "DEC-1060",
+      "hospital": "Western Valley Medical Centre",
+      "patient": {
+        "name": "Aditya Iyer",
+        "age": 24,
+        "gender": "Male"
+      },
+      "admission_date": "2025-12-29",
+      "discharge_date": "2026-01-04",
+      "diagnosis": "Pneumonia",
+      "line_items": [
+        {
+          "label": "Room charges",
+          "amount": 13621
+        },
+        {
+          "label": "Diagnostic tests",
+          "amount": 10082
+        },
+        {
+          "label": "Medicines",
+          "amount": 5664
+        }
+      ],
+      "total_amount": 29367,
+      "exclusions": [
+        "Non-prescribed supplements",
+        "Experimental treatment"
+      ]
+    },
+    "genuine_summary": {
+      "patient": "Aditya Iyer, 24, Male",
+      "dates": "2025-12-29 to 2026-01-04",
+      "amounts": "Room charges: ₹13,621, Diagnostic tests: ₹10,082, Medicines: ₹5,664, Total amount: ₹29,367",
+      "exclusions": "Non-prescribed supplements, Experimental treatment",
+      "recommendation": "Review the claim against the policy"
+    }
+  }
+]
