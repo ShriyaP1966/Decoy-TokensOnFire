@@ -370,3 +370,58 @@ class RoundStarted(BaseModel):
 
     round: Literal[2]
     total: int = Field(ge=1)
+
+
+class Reviewer(BaseModel):
+    """Finished Round 1 reviewer summary for team pairing."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str
+    nickname: str
+    caught_types: list[ErrorType]
+
+
+class TypeCoverage(BaseModel):
+    """Which member(s) of the best pair caught an error type in Round 1."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    error_type: ErrorType
+    covered_by: list[Literal["a", "b"]]
+
+
+class BestPair(BaseModel):
+    """Complementary reviewer pair returned by engine.best_pair."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    a: str
+    b: str
+    coverage: Rate
+    by_type: list[TypeCoverage]
+
+
+class Pairs(BaseModel):
+    """Response payload for GET /api/v1/teams/{code}/pairs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewers: list[Reviewer]
+    best_pair: BestPair | None
+
+
+PlantedOutcome = Literal["caught", "missed", "wrong_reason"]
+
+
+class ExportRow(BaseModel):
+    """Anonymous planted-item row returned by GET /api/v1/admin/export."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str
+    round: Literal[1, 2]
+    error_type: ErrorType
+    difficulty: int = Field(ge=1, le=3)
+    features: dict[str, int | float]
+    outcome: PlantedOutcome
