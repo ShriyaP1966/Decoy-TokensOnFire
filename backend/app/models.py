@@ -22,6 +22,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 JsonPayload = JSON().with_variant(JSONB(), "postgresql")
+NullableJsonPayload = JSON(none_as_null=True).with_variant(
+    JSONB(none_as_null=True),
+    "postgresql",
+)
 
 VALID_SECTIONS = ("patient", "dates", "amounts", "exclusions")
 VALID_EVENT_TYPES = (
@@ -121,7 +125,7 @@ class SessionItem(Base):
     round: Mapped[int] = mapped_column(Integer, nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     shown_summary: Mapped[dict[str, Any]] = mapped_column(JsonPayload, nullable=False)
-    planted: Mapped[dict[str, Any] | None] = mapped_column(JsonPayload, nullable=True)
+    planted: Mapped[dict[str, Any] | None] = mapped_column(NullableJsonPayload, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
