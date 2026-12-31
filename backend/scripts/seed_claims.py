@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument(
         "--dev",
         action="store_true",
-        help="Load the synthetic 10-claim dev fixture (only allowed when APP_ENV=development).",
+        help="Load the synthetic 16-claim dev fixture (only allowed when APP_ENV=development).",
     )
     args = parser.parse_args(argv)
 

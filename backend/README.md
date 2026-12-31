@@ -27,6 +27,14 @@ Required environment variables (startup fails fast if any are missing or invalid
 | `TOKEN_HASH_SECRET` | Secret key used to hash session tokens. |
 | `APP_ENV` | `development` or `production`. |
 
+Optional environment variables:
+
+| Variable | Description |
+| --- | --- |
+| `RATE_LIMIT_REQUESTS` | Max requests per IP per window (default: `600`). |
+| `RATE_LIMIT_WINDOW_SECONDS` | Rate-limit sliding window length in seconds (default: `60`). |
+| `CLIENT_IP_HEADER` | Trusted proxy header holding a single valid IP (leave empty locally to use the direct socket IP; set to `CF-Connecting-IP` on Render). Falls back to socket IP if missing or invalid. |
+
 ## Database migrations (Alembic)
 
 Ensure `DATABASE_URL` is exported in your shell (or loaded from `.env`):
