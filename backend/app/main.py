@@ -1,7 +1,7 @@
 """FastAPI application factory, CORS setup, and contract-aligned error handlers."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import APP_VERSION
 from app.config import Settings, load_settings
 from app.db import connect_with_retry, create_db_engine, create_session_factory
+from app.middleware import DEFAULT_MAX_BODY_BYTES, MaxBodySizeMiddleware, RateLimitMiddleware
 from app.routes.challenge import router as challenge_router
 from app.routes.export import router as export_router
 from app.routes.health import router as health_router
@@ -30,6 +31,7 @@ _HTTP_ERROR_MAP: dict[int, tuple[str, str]] = {
     404: ("not_found", "Not found"),
     405: ("method_not_allowed", "Method not allowed"),
     409: ("invalid_round_state", "Not allowed at this point in the round"),
+    413: ("payload_too_large", "Request body too large"),
     422: ("validation_failed", "Validation failed"),
     429: ("too_many_requests", "Too many requests"),
 }
@@ -86,11 +88,28 @@ def _register_error_handlers(app: FastAPI) -> None:
         return _error_json_response(500, "internal_error", "Internal server error")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    rate_limit_requests: int | None = None,
+    rate_limit_window_seconds: int | None = None,
+    max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
+    rate_limit_clock: Callable[[], float] | None = None,
+) -> FastAPI:
     """Create and configure the Decoy FastAPI application."""
     resolved_settings = settings if settings is not None else load_settings()
     engine = create_db_engine(resolved_settings.database_url)
     session_factory = create_session_factory(engine)
+    limit_requests = (
+        rate_limit_requests
+        if rate_limit_requests is not None
+        else resolved_settings.rate_limit_requests
+    )
+    limit_window = (
+        rate_limit_window_seconds
+        if rate_limit_window_seconds is not None
+        else resolved_settings.rate_limit_window_seconds
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -100,21 +119,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
+    is_production = resolved_settings.app_env == "production"
     app = FastAPI(
         title="Decoy API",
         version=APP_VERSION,
         lifespan=lifespan,
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
     )
     app.state.settings = resolved_settings
     app.state.engine = engine
     app.state.session_factory = session_factory
 
+    # Middleware runs last-added outermost: CORS -> RateLimit -> MaxBodySize -> routes.
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=max_body_bytes)
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=limit_requests,
+        window_seconds=limit_window,
+        clock=rate_limit_clock,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "X-Session-Token", "X-Admin-Key"],
+        expose_headers=["Retry-After"],
     )
 
     _register_error_handlers(app)

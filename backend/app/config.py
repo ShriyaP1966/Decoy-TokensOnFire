@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     admin_key: str = Field(validation_alias="ADMIN_KEY")
     token_hash_secret: str = Field(validation_alias="TOKEN_HASH_SECRET")
     app_env: Literal["development", "production"] = Field(validation_alias="APP_ENV")
+    rate_limit_requests: int = Field(default=120, ge=1, validation_alias="RATE_LIMIT_REQUESTS")
+    rate_limit_window_seconds: int = Field(
+        default=60,
+        ge=1,
+        validation_alias="RATE_LIMIT_WINDOW_SECONDS",
+    )
 
     @field_validator("database_url", "admin_key", "token_hash_secret")
     @classmethod

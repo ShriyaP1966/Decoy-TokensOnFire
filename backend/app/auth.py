@@ -38,8 +38,8 @@ def _unauthorized() -> HTTPException:
 def get_authenticated_session(
     request: Request,
     session_id: Annotated[str, Path(alias="id")],
+    db: Session = Depends(get_db),  # noqa: B008
     x_session_token: Annotated[str | None, Header(alias="X-Session-Token")] = None,
-    db: Annotated[Session, Depends(get_db)] = ...,  # type: ignore[assignment]
 ) -> SessionRecord:
     """Validate X-Session-Token against the DB hash and confirm it matches path {id}."""
     if not x_session_token or not x_session_token.strip():
