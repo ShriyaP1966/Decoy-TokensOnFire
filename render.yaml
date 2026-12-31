@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: decoy-api
+    runtime: python
+    plan: free
+    region: virginia
+    # Do not set rootDir: backend depends on the local decoy-engine package at ../engine.
+    buildCommand: (command -v uv >/dev/null 2>&1 || pip install --upgrade uv) && cd backend && uv sync --frozen --no-dev
+    # Free web services do not support preDeployCommand or Shell, so migrations and
+    # idempotent claim seeding run before uvicorn starts. --no-sync skips re-checking
+    # dev dependencies installed nowhere in production.
+    startCommand: cd backend && uv run --no-sync alembic upgrade head && uv run --no-sync python -m scripts.seed_claims && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: TOKEN_HASH_SECRET
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: RATE_LIMIT_REQUESTS
+        value: "600"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+
+  - type: web
+    name: decoy-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
