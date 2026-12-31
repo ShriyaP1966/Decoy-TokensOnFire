@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import type { Results } from '../../api/types';
+import type { ErrorType, Results } from '../../api/types';
 import { BirdLogo } from '../../components/BirdLogo';
 import { ERROR_TYPE_LABEL } from '../../lib/format';
 import { isStubModel } from '../../lib/model';
@@ -11,6 +11,17 @@ import { isStubModel } from '../../lib/model';
  * chose, in order, with how the reader did on each.
  * Total animation is under 1.5 s and uses transform and opacity only; with reduced motion it is all there at once.
  */
+/** The picked kinds of mistake with how often each was picked, in the order they were first picked. */
+export function targetedRows(types: readonly ErrorType[]): { type: ErrorType; times: number }[] {
+  const rows: { type: ErrorType; times: number }[] = [];
+  for (const type of types) {
+    const row = rows.find((r) => r.type === type);
+    if (row) row.times += 1;
+    else rows.push({ type, times: 1 });
+  }
+  return rows;
+}
+
 export function Round2Reveal({ results }: { results: Results }) {
   const reduce = useReducedMotion() ?? false;
   const [turned, setTurned] = useState(false);
@@ -22,7 +33,9 @@ export function Round2Reveal({ results }: { results: Results }) {
     return () => clearTimeout(t);
   }, [reduce]);
 
-  const targeted = results.targeted_types;
+  // A kind of mistake can be picked more than once. It gets ONE row (in the order it was first picked) that says how
+  // many times it was aimed at; the caught count is for that kind over the whole round, so it is never repeated.
+  const targeted = targetedRows(results.targeted_types);
   // While the backend only has its stand-in rule, never say the bird "learned" anything.
   const standIn = isStubModel(results.model_version);
 
@@ -67,7 +80,7 @@ export function Round2Reveal({ results }: { results: Results }) {
           <>
             <p className="reveal__lead">I aimed Round 2 at these kinds of mistake, in this order:</p>
             <ol className="reveal__chips" data-testid="targeted-list">
-              {targeted.map((type, i) => {
+              {targeted.map(({ type, times }, i) => {
                 const row = results.by_type.find((t) => t.error_type === type);
                 // A row with planted 0 means nothing of this kind was planted: say so, never "Caught 0 of 0".
                 const nonePlanted = row !== undefined && row.planted === 0;
@@ -83,7 +96,10 @@ export function Round2Reveal({ results }: { results: Results }) {
                     <span className="reveal__rank" aria-hidden="true">
                       {i + 1}
                     </span>
-                    <span className="reveal__type">{ERROR_TYPE_LABEL[type]}</span>
+                    <span className="reveal__type">
+                      {ERROR_TYPE_LABEL[type]}
+                      {times > 1 && <span className="reveal__times">targeted {times} times</span>}
+                    </span>
                     <span
                       className={`reveal__result${row && !nonePlanted ? (caughtAll ? ' reveal__result--ok' : ' reveal__result--bad') : ''}`}
                       data-testid={nonePlanted ? 'none-planted' : undefined}

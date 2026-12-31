@@ -1031,6 +1031,12 @@
   font-weight: 700;
   font-size: clamp(18px, 2.2vw, 22px);
 }
+.reveal__times {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sidebar-text);
+}
 .reveal__result {
   display: inline-flex;
   align-items: center;
