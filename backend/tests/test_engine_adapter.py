@@ -1,9 +1,6 @@
-"""Tests for engine_adapter fallback stub and idempotent claim seeding."""
+"""Tests for real decoy-engine wiring, stub explain(), and idempotent claim seeding."""
 
 import copy
-from pathlib import Path
-
-import pytest
 
 from app.config import Settings
 from app.db import Base, create_db_engine, create_session_factory
@@ -17,17 +14,16 @@ from app.engine_adapter import (
     plant,
 )
 from app.schemas import Planted, Summary
-from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
-from scripts.seed_claims import main as seed_main
+from scripts.seed_claims import ENGINE_CLAIMS_PATH, import_claims, load_claims_file
 
 
-def test_dev_claims_fixture_passes_check_and_seeds_idempotently() -> None:
-    rows = load_claims_file(DEV_FIXTURE_PATH)
-    assert len(rows) == 16
+def test_engine_claims_fixture_passes_check_and_seeds_idempotently() -> None:
+    rows = load_claims_file(ENGINE_CLAIMS_PATH)
+    assert len(rows) == 60
 
     for row in rows:
         problems = check(row["bill"], row["genuine_summary"])
-        assert problems == [], f"{row['claim_ref']} failed check: {problems}"
+        assert problems == [], f"{row['claim_ref']} failed real check(): {problems}"
 
     engine = create_db_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
@@ -35,26 +31,25 @@ def test_dev_claims_fixture_passes_check_and_seeds_idempotently() -> None:
         session_factory = create_session_factory(engine)
         with session_factory() as db:
             inserted_first, skipped_first = import_claims(db, rows)
-            assert (inserted_first, skipped_first) == (16, 0)
+            assert (inserted_first, skipped_first) == (60, 0)
 
             inserted_second, skipped_second = import_claims(db, rows)
-            assert (inserted_second, skipped_second) == (0, 16)
+            assert (inserted_second, skipped_second) == (0, 60)
     finally:
         engine.dispose()
 
 
-def test_check_detects_mismatched_summary() -> None:
-    row = load_claims_file(DEV_FIXTURE_PATH)[0]
+def test_real_check_detects_mismatched_summary() -> None:
+    row = load_claims_file(ENGINE_CLAIMS_PATH)[0]
     bad_summary = dict(row["genuine_summary"])
-    bad_summary["amounts"] = "Total claimed: ₹99,999"
+    bad_summary["amounts"] = "Total: ₹99,999"
 
     problems = check(row["bill"], bad_summary)
-    assert problems
-    assert any("amount" in item.lower() for item in problems)
+    assert problems == ["amounts"]
 
 
-def test_plant_never_mutates_input_and_covers_all_error_types() -> None:
-    row = load_claims_file(DEV_FIXTURE_PATH)[0]
+def test_real_plant_never_mutates_input_and_covers_all_error_types() -> None:
+    row = load_claims_file(ENGINE_CLAIMS_PATH)[0]
     claim_input = {**row["bill"], "genuine_summary": row["genuine_summary"]}
     snapshot = copy.deepcopy(claim_input)
 
@@ -70,22 +65,7 @@ def test_plant_never_mutates_input_and_covers_all_error_types() -> None:
             assert shown_summary[parsed.field] != row["genuine_summary"][parsed.field]
 
 
-def test_seed_dev_refuses_production_env(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
-    monkeypatch.setenv("CORS_ORIGINS", "http://test.local")
-    monkeypatch.setenv("ADMIN_KEY", "test-admin-key")
-    monkeypatch.setenv("TOKEN_HASH_SECRET", "test-secret")
-    monkeypatch.setenv("APP_ENV", "production")
-
-    exit_code = seed_main(["--dev"])
-    assert exit_code == 1
-
-
-def test_stub_choose_next_explain_and_best_pair() -> None:
+def test_real_choose_next_and_best_pair_plus_stub_explain() -> None:
     type_stats = {
         "swapped_digits": {
             "caught": 1,
@@ -117,9 +97,10 @@ def test_stub_choose_next_explain_and_best_pair() -> None:
         },
     }
     chosen_type, chosen_diff = choose_next(type_stats, seed=7)
-    assert chosen_type == "wrong_date"
-    assert chosen_diff == 1
+    assert chosen_type in ALL_ERROR_TYPES
+    assert chosen_diff in (1, 2, 3)
 
+    # explain() remains a stub returning model_version="stub" until trained model PR lands.
     probability, reasons, version = explain(
         {
             "bill_opened": 0,

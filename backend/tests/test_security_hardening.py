@@ -18,7 +18,7 @@ from app.main import create_app
 from app.models import Decision, SessionItem
 from app.schemas import ErrorResponse
 from app.schemas import Session as SessionSchema
-from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
+from scripts.seed_claims import ENGINE_CLAIMS_PATH, import_claims, load_claims_file
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_ACTIVE_KEYS = {"planted", "error_type", "difficulty", "true_value", "shown_value"}
@@ -72,7 +72,7 @@ def _build_seeded_app(
         rate_limit_clock=rate_limit_clock,
     )
     with app.state.session_factory() as db:
-        import_claims(db, load_claims_file(DEV_FIXTURE_PATH))
+        import_claims(db, load_claims_file(ENGINE_CLAIMS_PATH))
     return app
 
 

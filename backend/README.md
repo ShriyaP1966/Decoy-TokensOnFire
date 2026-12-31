@@ -58,6 +58,7 @@ uv run alembic revision --autogenerate -m "describe_change"
 
 ```bash
 cd backend
+uv run python -m scripts.seed_claims   # idempotently imports 60 claims from ../engine/src/engine/data/claims.json
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -82,9 +83,12 @@ uv run pytest -v
 
 ## Render deployment
 
-Set Root Directory to `backend`, configure the 5 environment variables above in Render, and use:
+Because `backend/` depends on the local `decoy-engine` package at `../engine`, set Render's **Root Directory** to the **repo root** (do **not** set it to `backend`), configure the 5 environment variables above in Render, and use:
 
-- **Build command:** `uv sync --frozen`
-- **Start command:** `uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Build command:** `cd backend && uv sync --frozen`
+- **Pre-deploy / migration command:** `cd backend && uv run alembic upgrade head`
+- **Start command:** `cd backend && uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+
+*(To seed the 60 claims from `engine/src/engine/data/claims.json` once after deploying, run `cd backend && uv run python -m scripts.seed_claims`.)*
 
 `pool_pre_ping=True` and first-connection retry handle Neon idle pauses and cold starts automatically.

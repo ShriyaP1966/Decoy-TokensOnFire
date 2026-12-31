@@ -17,7 +17,7 @@ from app.main import create_app
 from app.models import Claim, SessionItem, SessionRecord
 from app.schemas import Replay, Results, RoundStarted
 from app.schemas import Session as SessionSchema
-from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
+from scripts.seed_claims import ENGINE_CLAIMS_PATH, import_claims, load_claims_file
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,9 +40,9 @@ def seeded_env(tmp_path: Path) -> Iterator[tuple[TestClient, sessionmaker[Any]]]
         APP_ENV="development",
     )
     app = create_app(settings)
-    # Dev fixture has 16 claims: 1 challenge + 10 Round 1 + 5 Round 2 (zero overlap).
-    all_rows = load_claims_file(DEV_FIXTURE_PATH)
-    assert len(all_rows) == 16
+    # Engine claims fixture has 60 real claims (well above 1 challenge + 10 R1 + 5 R2).
+    all_rows = load_claims_file(ENGINE_CLAIMS_PATH)
+    assert len(all_rows) == 60
     with app.state.session_factory() as db:
         import_claims(db, all_rows)
 
@@ -360,7 +360,7 @@ def test_round_two_returns_409_without_five_unused_claims(tmp_path: Path) -> Non
     app = create_app(settings)
     # 11 claims = 1 challenge + 10 Round 1 + 0 unused left for Round 2.
     with app.state.session_factory() as db:
-        import_claims(db, load_claims_file(DEV_FIXTURE_PATH)[:11])
+        import_claims(db, load_claims_file(ENGINE_CLAIMS_PATH)[:11])
 
     with TestClient(app) as client:
         session = _start_session(client)
@@ -404,7 +404,18 @@ def _clone_claim_row(
 
 def test_round_two_reserves_later_exclusion_claims_when_first_five_have_none(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    import app.routes.results as results_module
+
+    # Fix choose_next deterministically so the test verifies exclusion-claim reservation
+    # instead of depending on Thompson sampling randomness.
+    monkeypatch.setattr(
+        results_module,
+        "choose_next",
+        lambda _type_stats, _seed: ("missing_exclusion", 2),
+    )
+
     db_file = tmp_path / "later_exclusions.sqlite3"
     db_url = f"sqlite:///{db_file}"
 
@@ -421,7 +432,7 @@ def test_round_two_reserves_later_exclusion_claims_when_first_five_have_none(
         APP_ENV="development",
     )
     app = create_app(settings)
-    base_rows = load_claims_file(DEV_FIXTURE_PATH)
+    base_rows = load_claims_file(ENGINE_CLAIMS_PATH)
     # 1 challenge + 10 Round 1 = 11 claims.
     rows = base_rows[:11]
     # First 5 unused claims have NO exclusions; later 3 unused claims DO have exclusions.
