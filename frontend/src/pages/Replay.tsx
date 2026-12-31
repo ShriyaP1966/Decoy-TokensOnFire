@@ -8,6 +8,7 @@ import { Reasons } from '../features/replay/Reasons';
 import { ReplayStage } from '../features/replay/ReplayStage';
 import { summariseEvents } from '../features/replay/replayModel';
 import { ERROR_TYPE_LABEL, SECTION_LABEL } from '../lib/format';
+import { PlantedWording } from '../lib/plantedWording';
 import { getTokenFor } from '../session/sessionStore';
 
 export default function Replay() {
@@ -96,8 +97,8 @@ export default function Replay() {
             {planted && (
               <p className="callout" data-testid="planted-detail">
                 <span className="planted-tag">Planted error</span>{' '}
-                {ERROR_TYPE_LABEL[planted.error_type]} in the {SECTION_LABEL[planted.field].toLowerCase()} section. The bill says{' '}
-                <strong>{planted.true_value}</strong>; the AI wrote <strong>{planted.shown_value}</strong>.
+                {ERROR_TYPE_LABEL[planted.error_type]} in the {SECTION_LABEL[planted.field].toLowerCase()} section.{' '}
+                <PlantedWording planted={planted} joiner="; " emphasise />
               </p>
             )}
 
