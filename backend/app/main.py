@@ -93,6 +93,7 @@ def create_app(
     *,
     rate_limit_requests: int | None = None,
     rate_limit_window_seconds: int | None = None,
+    client_ip_header: str | None = None,
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     rate_limit_clock: Callable[[], float] | None = None,
 ) -> FastAPI:
@@ -109,6 +110,11 @@ def create_app(
         rate_limit_window_seconds
         if rate_limit_window_seconds is not None
         else resolved_settings.rate_limit_window_seconds
+    )
+    ip_header = (
+        client_ip_header
+        if client_ip_header is not None
+        else resolved_settings.client_ip_header
     )
 
     @asynccontextmanager
@@ -138,6 +144,7 @@ def create_app(
         RateLimitMiddleware,
         max_requests=limit_requests,
         window_seconds=limit_window,
+        client_ip_header=ip_header,
         clock=rate_limit_clock,
     )
     app.add_middleware(

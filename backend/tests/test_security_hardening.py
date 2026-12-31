@@ -44,6 +44,7 @@ def _build_seeded_app(
     app_env: Literal["development", "production"] = "development",
     rate_limit_requests: int = 10_000,
     rate_limit_window_seconds: int = 60,
+    client_ip_header: str | None = None,
     max_body_bytes: int = 64 * 1024,
     rate_limit_clock: Any = None,
 ) -> FastAPI:
@@ -66,6 +67,7 @@ def _build_seeded_app(
         settings,
         rate_limit_requests=rate_limit_requests,
         rate_limit_window_seconds=rate_limit_window_seconds,
+        client_ip_header=client_ip_header,
         max_body_bytes=max_body_bytes,
         rate_limit_clock=rate_limit_clock,
     )
@@ -365,6 +367,88 @@ def test_rate_limit_returns_429_with_retry_after_and_cors(tmp_path: Path) -> Non
         # Window expiration clears the limit.
         now[0] += 61.0
         assert client_a.get("/api/v1/challenge").status_code == 200
+
+
+def test_client_ip_header_and_default_rate_limit(tmp_path: Path) -> None:
+    defaults = Settings(
+        DATABASE_URL="sqlite:///:memory:",
+        CORS_ORIGINS=["http://allowed.test"],
+        ADMIN_KEY="test-admin-key",
+        TOKEN_HASH_SECRET="test-token-hash-secret",
+        APP_ENV="development",
+    )
+    assert defaults.rate_limit_requests == 600
+    assert defaults.rate_limit_window_seconds == 60
+    assert defaults.client_ip_header is None
+
+    # 1. With CLIENT_IP_HEADER=CF-Connecting-IP: distinct valid IPs behind the same proxy
+    #    receive separate limits, while missing/invalid headers fall back to scope["client"].
+    proxy_app = _build_seeded_app(
+        tmp_path,
+        name="proxy_rl.sqlite3",
+        rate_limit_requests=2,
+        rate_limit_window_seconds=60,
+        client_ip_header="CF-Connecting-IP",
+    )
+    with TestClient(proxy_app, client=("10.0.0.1", 50000)) as proxy_client:
+        v1 = {"CF-Connecting-IP": "203.0.113.10"}
+        v2 = {"CF-Connecting-IP": "2001:db8::42"}
+        assert proxy_client.get("/api/v1/challenge", headers=v1).status_code == 200
+        assert proxy_client.get("/api/v1/challenge", headers=v1).status_code == 200
+        assert proxy_client.get("/api/v1/challenge", headers=v1).status_code == 429
+
+        # Different visitor behind the exact same proxy IP is NOT blocked.
+        assert proxy_client.get("/api/v1/challenge", headers=v2).status_code == 200
+        assert proxy_client.get("/api/v1/challenge", headers=v2).status_code == 200
+        assert proxy_client.get("/api/v1/challenge", headers=v2).status_code == 429
+
+        # Missing or invalid headers fall back to proxy socket IP (10.0.0.1).
+        assert proxy_client.get("/api/v1/challenge").status_code == 200
+        assert (
+            proxy_client.get(
+                "/api/v1/challenge",
+                headers={"CF-Connecting-IP": "not-an-ip"},
+            ).status_code
+            == 200
+        )
+        assert (
+            proxy_client.get(
+                "/api/v1/challenge",
+                headers={"CF-Connecting-IP": "203.0.113.99, 203.0.113.100"},
+            ).status_code
+            == 429
+        )
+
+    # 2. When CLIENT_IP_HEADER is unset (local dev), spoofed CF-Connecting-IP is ignored.
+    local_app = _build_seeded_app(
+        tmp_path,
+        name="local_rl.sqlite3",
+        rate_limit_requests=2,
+        rate_limit_window_seconds=60,
+        client_ip_header=None,
+    )
+    with TestClient(local_app, client=("198.51.100.7", 50000)) as local_client:
+        assert (
+            local_client.get(
+                "/api/v1/challenge",
+                headers={"CF-Connecting-IP": "203.0.113.1"},
+            ).status_code
+            == 200
+        )
+        assert (
+            local_client.get(
+                "/api/v1/challenge",
+                headers={"CF-Connecting-IP": "203.0.113.2"},
+            ).status_code
+            == 200
+        )
+        assert (
+            local_client.get(
+                "/api/v1/challenge",
+                headers={"CF-Connecting-IP": "203.0.113.3"},
+            ).status_code
+            == 429
+        )
 
 
 def test_docs_disabled_in_production_and_enabled_in_development(tmp_path: Path) -> None:

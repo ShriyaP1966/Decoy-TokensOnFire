@@ -1,5 +1,6 @@
 """Pure ASGI middlewares for max request body size and per-IP rate limiting."""
 
+import ipaddress
 import math
 import threading
 import time
@@ -109,8 +110,9 @@ class RateLimitMiddleware:
         self,
         app: ASGIApp,
         *,
-        max_requests: int = 120,
+        max_requests: int = 600,
         window_seconds: int = 60,
+        client_ip_header: str | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
         if max_requests < 1:
@@ -120,6 +122,10 @@ class RateLimitMiddleware:
         self.app = app
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        header_name = client_ip_header.strip().lower() if client_ip_header else ""
+        self._client_ip_header: bytes | None = (
+            header_name.encode("ascii") if header_name else None
+        )
         self.clock = clock if clock is not None else time.monotonic
         self._lock = threading.Lock()
         self._buckets: dict[str, deque[float]] = {}
@@ -132,6 +138,14 @@ class RateLimitMiddleware:
         return method == "GET" and path == "/api/v1/health"
 
     def _client_key(self, scope: Scope) -> str:
+        if self._client_ip_header is not None:
+            raw_header = _get_header(scope, self._client_ip_header)
+            if raw_header is not None:
+                try:
+                    candidate = raw_header.decode("ascii").strip()
+                    return str(ipaddress.ip_address(candidate))
+                except (UnicodeDecodeError, ValueError):
+                    pass
         client = scope.get("client")
         if client and isinstance(client[0], str) and client[0]:
             return client[0]

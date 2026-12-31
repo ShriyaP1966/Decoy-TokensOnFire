@@ -56,12 +56,23 @@ class Settings(BaseSettings):
     admin_key: str = Field(validation_alias="ADMIN_KEY")
     token_hash_secret: str = Field(validation_alias="TOKEN_HASH_SECRET")
     app_env: Literal["development", "production"] = Field(validation_alias="APP_ENV")
-    rate_limit_requests: int = Field(default=120, ge=1, validation_alias="RATE_LIMIT_REQUESTS")
+    rate_limit_requests: int = Field(default=600, ge=1, validation_alias="RATE_LIMIT_REQUESTS")
     rate_limit_window_seconds: int = Field(
         default=60,
         ge=1,
         validation_alias="RATE_LIMIT_WINDOW_SECONDS",
     )
+    client_ip_header: str | None = Field(default=None, validation_alias="CLIENT_IP_HEADER")
+
+    @field_validator("client_ip_header", mode="before")
+    @classmethod
+    def _normalize_client_ip_header(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        raise ValueError("CLIENT_IP_HEADER must be a header name string.")
 
     @field_validator("database_url", "admin_key", "token_hash_secret")
     @classmethod
