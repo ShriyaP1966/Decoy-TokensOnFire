@@ -1,8 +1,7 @@
-"""Idempotent claim importer validating every claim with engine_adapter.check()."""
+"""Idempotent claim importer validating every claim with engine.check()."""
 
 import argparse
 import json
-import sys
 import uuid
 from pathlib import Path
 from typing import Any
@@ -15,7 +14,9 @@ from app.db import create_db_engine, create_session_factory
 from app.engine_adapter import check
 from app.models import Claim
 
-DEV_FIXTURE_PATH = Path(__file__).resolve().parent / "dev_claims.json"
+ENGINE_CLAIMS_PATH = (
+    Path(__file__).resolve().parents[2] / "engine" / "src" / "engine" / "data" / "claims.json"
+)
 
 
 def load_claims_file(path: Path) -> list[dict[str, Any]]:
@@ -66,29 +67,17 @@ def import_claims(db: Session, rows: list[dict[str, Any]]) -> tuple[int, int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Idempotently import Decoy claims.")
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("path", nargs="?", type=Path, help="Path to claims JSON file.")
-    group.add_argument(
-        "--dev",
-        action="store_true",
-        help="Load the synthetic 10-claim dev fixture (only allowed when APP_ENV=development).",
+    parser.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=ENGINE_CLAIMS_PATH,
+        help="Path to claims JSON file (defaults to engine/src/engine/data/claims.json).",
     )
     args = parser.parse_args(argv)
 
     settings = load_settings()
-    if args.dev:
-        if settings.app_env != "development":
-            print(
-                "Refusing to load dev_claims.json outside APP_ENV=development.",
-                file=sys.stderr,
-            )
-            return 1
-        target_path = DEV_FIXTURE_PATH
-    else:
-        assert args.path is not None
-        target_path = args.path
-
-    rows = load_claims_file(target_path)
+    rows = load_claims_file(args.path)
     engine = create_db_engine(settings.database_url)
     try:
         session_factory = create_session_factory(engine)

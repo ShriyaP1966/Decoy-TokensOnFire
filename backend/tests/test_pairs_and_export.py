@@ -18,7 +18,7 @@ from app.main import create_app
 from app.models import SessionItem, SessionRecord
 from app.schemas import ExportRow, Pairs
 from app.schemas import Session as SessionSchema
-from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
+from scripts.seed_claims import ENGINE_CLAIMS_PATH, import_claims, load_claims_file
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_EXPORT_FEATURE_KEYS = {
@@ -49,7 +49,7 @@ def seeded_env(tmp_path: Path) -> Iterator[tuple[TestClient, sessionmaker[Any]]]
     )
     app = create_app(settings)
     with app.state.session_factory() as db:
-        import_claims(db, load_claims_file(DEV_FIXTURE_PATH))
+        import_claims(db, load_claims_file(ENGINE_CLAIMS_PATH))
 
     with TestClient(app) as client:
         yield client, app.state.session_factory

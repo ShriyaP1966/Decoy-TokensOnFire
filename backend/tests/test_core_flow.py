@@ -21,7 +21,7 @@ from app.schemas import (
     NextItem,
 )
 from app.schemas import Session as SessionSchema
-from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
+from scripts.seed_claims import ENGINE_CLAIMS_PATH, import_claims, load_claims_file
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_ACTIVE_KEYS = {"planted", "error_type", "difficulty", "true_value", "shown_value"}
@@ -59,7 +59,7 @@ def seeded_app_and_client(tmp_path: Path) -> Iterator[tuple[TestClient, object]]
         APP_ENV="development",
     )
     app = create_app(settings)
-    rows = load_claims_file(DEV_FIXTURE_PATH)
+    rows = load_claims_file(ENGINE_CLAIMS_PATH)
     with app.state.session_factory() as db:
         import_claims(db, rows)
 
@@ -438,7 +438,7 @@ def test_missing_exclusion_only_planted_on_claim_with_exclusions(tmp_path: Path)
         APP_ENV="development",
     )
     app = create_app(settings)
-    rows = load_claims_file(DEV_FIXTURE_PATH)[:11]
+    rows = load_claims_file(ENGINE_CLAIMS_PATH)[:11]
     # Clear exclusions on all Round 1 claims except the very last one (SAMPLE-1011).
     for row in rows[:-1]:
         row["bill"]["exclusions"] = []
@@ -497,7 +497,7 @@ def test_session_returns_409_when_no_round_one_claim_has_exclusions(tmp_path: Pa
         APP_ENV="development",
     )
     app = create_app(settings)
-    rows = load_claims_file(DEV_FIXTURE_PATH)[:11]
+    rows = load_claims_file(ENGINE_CLAIMS_PATH)[:11]
     for row in rows:
         row["bill"]["exclusions"] = []
         row["genuine_summary"]["exclusions"] = "No exclusions listed"
