@@ -110,10 +110,13 @@ export default function Start() {
             value={teamCode}
             onChange={(e) => setTeamCode(normaliseTeamCode(e.target.value))}
             aria-invalid={errors.teamCode ? true : undefined}
-            aria-describedby={`team-hint${errors.teamCode ? ' team-error' : ''}`}
+            aria-describedby={`team-hint team-note${errors.teamCode ? ' team-error' : ''}`}
           />
           <p className="hint" id="team-hint">
             Friends who use the same code can see which of you covers for the other.
+          </p>
+          <p className="hint" id="team-note">
+            Anyone with this code can see your nickname and which errors you caught.
           </p>
           {errors.teamCode && (
             <p className="field-error" id="team-error">

@@ -20,6 +20,27 @@ describe('Start form', () => {
     expect(screen.getByText(/do not use your real name/i)).toBeInTheDocument();
   });
 
+  it('tells people who can see their results, and links that note to the team code field', () => {
+    renderRoutes(routes, ['/start']);
+    const note = screen.getByText('Anyone with this code can see your nickname and which errors you caught.');
+    const field = screen.getByLabelText(/Team code/);
+    expect(note).toBeVisible();
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(note.textContent ?? ''));
+    expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(note.id);
+    // It sits below the field, not above it.
+    expect(field.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps the note linked to the field when the team code is refused (failure case)', async () => {
+    renderRoutes(routes, ['/start']);
+    await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+    await userEvent.type(screen.getByLabelText(/Team code/), 'AB');
+    await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+    const description = screen.getByLabelText(/Team code/).getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(description).toEqual(expect.arrayContaining(['team-note', 'team-error']));
+    expect(screen.getByLabelText(/Team code/)).toHaveAccessibleDescription(/Anyone with this code can see your nickname/);
+  });
+
   it('creates a session, keeps the token in sessionStorage only, and goes to the review page', async () => {
     renderRoutes(routes, ['/start']);
     await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
