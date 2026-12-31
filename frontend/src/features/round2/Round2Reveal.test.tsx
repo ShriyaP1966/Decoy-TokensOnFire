@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FIFTY_PERCENT } from '../../test/fixtures';
 import { renderPage } from '../../test/render';
 import type { Results } from '../../api/types';
@@ -26,6 +26,52 @@ describe('Round 2 reveal', () => {
       '2Wrong patient detailCaught 1 of 1',
       '3Wrong dateCaught 1 of 1',
     ]);
+  });
+
+  it('shows a kind of mistake that was picked several times as ONE row, keeping the order and the total once', () => {
+    renderPage(
+      <Round2Reveal
+        results={{
+          ...round2,
+          by_type: [
+            { error_type: 'missing_exclusion', planted: 3, caught: 0, wrong_reason: 0, missed: 3 },
+            { error_type: 'wrong_date', planted: 2, caught: 1, wrong_reason: 0, missed: 1 },
+          ],
+          targeted_types: ['missing_exclusion', 'wrong_date', 'missing_exclusion', 'missing_exclusion', 'wrong_date'],
+        }}
+      />,
+      '/',
+    );
+    const list = screen.getByTestId('targeted-list');
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      '1Missing exclusiontargeted 3 timesNot caught 0 of 3',
+      '2Wrong datetargeted 2 timesNot caught 1 of 2',
+    ]);
+    // No two rows have the same type, so there are no repeated React keys either.
+    expect(within(list).getAllByText(/Missing exclusion/)).toHaveLength(1);
+  });
+
+  it('does not log a duplicate-key warning when a kind of mistake is picked more than once', () => {
+    const errors: unknown[][] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args) => void errors.push(args));
+    renderPage(
+      <Round2Reveal
+        results={{
+          ...round2,
+          by_type: [{ error_type: 'missing_exclusion', planted: 3, caught: 0, wrong_reason: 0, missed: 3 }],
+          targeted_types: ['missing_exclusion', 'missing_exclusion', 'missing_exclusion'],
+        }}
+      />,
+      '/',
+    );
+    spy.mockRestore();
+    expect(errors.filter((a) => String(a[0]).includes('same key'))).toEqual([]);
+  });
+
+  it('a kind of mistake picked once has no "targeted" count (unchanged)', () => {
+    renderPage(<Round2Reveal results={round2} />, '/');
+    expect(screen.queryByText(/targeted \d+ times/)).not.toBeInTheDocument();
   });
 
   describe('when the backend only has its stand-in ("stub") model', () => {

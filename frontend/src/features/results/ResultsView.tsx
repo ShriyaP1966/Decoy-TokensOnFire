@@ -109,7 +109,7 @@ export function ResultsView({ results, sessionId }: { results: Results; sessionI
         {results.by_type.length === 0 ? (
           <p className="muted by-type__empty">No planted errors in this round.</p>
         ) : (
-          <table className="table" aria-labelledby="by-type-title">
+          <table className="table table--types" aria-labelledby="by-type-title">
             <thead>
               <tr>
                 <th scope="col">Error type</th>
@@ -171,7 +171,7 @@ export function ResultsView({ results, sessionId }: { results: Results; sessionI
         {results.items.length === 0 ? (
           <p className="muted by-type__empty">No claims in this round.</p>
         ) : (
-          <table className="table" aria-labelledby="claims-title">
+          <table className="table table--claims" aria-labelledby="claims-title">
             <thead>
               <tr>
                 <th scope="col">Claim</th>
@@ -187,7 +187,7 @@ export function ResultsView({ results, sessionId }: { results: Results; sessionI
                   <th scope="row" data-label="Claim">
                     {item.position}. {item.claim_ref}
                   </th>
-                  <td data-label="Planted error">
+                  <td data-label="Planted error" className={item.planted ? undefined : 'cell--none'}>
                     {item.planted ? ERROR_TYPE_LABEL[item.planted.error_type] : 'None, genuine claim'}
                   </td>
                   <td data-label="Your decision">

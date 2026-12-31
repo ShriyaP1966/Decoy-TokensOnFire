@@ -14,6 +14,8 @@ function SampleValues() {
 export function Reasons({ replay }: { replay: Replay }) {
   const { reasons, miss_probability: p, model_version: version, planted } = replay;
   const sample = isStubModel(version);
+  // "this miss" only when it was a miss: a caught claim, or a genuine one, is not a miss.
+  const title = replay.outcome === 'missed' ? 'What was linked with this miss' : 'What was linked with this result';
   const max = Math.max(0.0001, ...reasons.map((r) => Math.abs(r.contribution)));
 
   // A genuine claim has no planted error, so the API sends miss_probability null and no reasons.
@@ -21,7 +23,7 @@ export function Reasons({ replay }: { replay: Replay }) {
     return (
       <section className="card card--pad reasons" aria-labelledby="reasons-title">
         <h2 className="h2" id="reasons-title">
-          Linked with missing this
+          {title}
         </h2>
         <p className="muted" data-testid="no-planted">
           There was no planted error in this claim, so there is no miss probability or reasons to show.
@@ -33,7 +35,7 @@ export function Reasons({ replay }: { replay: Replay }) {
   return (
     <section className="card card--pad reasons" aria-labelledby="reasons-title">
       <h2 className="h2" id="reasons-title">
-        Linked with missing this {sample && <SampleValues />}
+        {title} {sample && <SampleValues />}
       </h2>
       {reasons.length === 0 ? (
         <p className="muted">No reasons are available for this claim.</p>

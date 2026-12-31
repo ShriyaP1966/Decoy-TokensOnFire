@@ -109,6 +109,18 @@ describe('review screen', () => {
     expect(types.filter((t) => t === 'summary_scrolled')).toHaveLength(1);
   });
 
+  it('keeps Flag and Approve in a bar of their own, and drops the bar while a flag is being confirmed', async () => {
+    await setup();
+    const flag = screen.getByRole('button', { name: 'Flag a problem' });
+    const bar = flag.closest('.decide') as HTMLElement;
+    expect(bar).toHaveClass('decide--bar');
+    expect(within(bar).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    // Nothing in the bar says where an error might be, or tells the reviewer to open the bill.
+    expect(bar.textContent).toBe('Flag a problemApprove');
+    await userEvent.click(flag);
+    expect(screen.getByTestId('flag-picker').closest('.decide')).not.toHaveClass('decide--bar');
+  });
+
   it('asks which field is wrong before a flag can be confirmed', async () => {
     const { s } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Flag a problem' }));

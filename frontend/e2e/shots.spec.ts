@@ -3,8 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { fiftyPercentMove, perfectMove, playRound, startSession, teammateMove } from './helpers';
 
 // Screenshots of every screen at 1280 and 390 px wide, in light and dark.
-// Run with: npm run test:e2e:shots   (writes to ../docs/screenshots)
-const OUT = fileURLToPath(new URL('../../docs/screenshots/', import.meta.url));
+// Run with: npm run test:e2e:shots   (writes to ../docs/screenshots, or to SHOTS_DIR)
+// SHOTS_DIR (a folder path ending in a slash) writes them somewhere else, for example to compare before and after a change.
+const OUT = process.env.SHOTS_DIR ?? fileURLToPath(new URL('../../docs/screenshots/', import.meta.url));
 const SIZES = [
   { name: '1280', width: 1280, height: 900 },
   { name: '390', width: 390, height: 844 },

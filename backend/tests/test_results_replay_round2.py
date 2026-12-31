@@ -404,7 +404,18 @@ def _clone_claim_row(
 
 def test_round_two_reserves_later_exclusion_claims_when_first_five_have_none(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    import app.routes.results as results_module
+
+    # Fix choose_next deterministically so the test verifies exclusion-claim reservation
+    # instead of depending on Thompson sampling randomness.
+    monkeypatch.setattr(
+        results_module,
+        "choose_next",
+        lambda _type_stats, _seed: ("missing_exclusion", 2),
+    )
+
     db_file = tmp_path / "later_exclusions.sqlite3"
     db_url = f"sqlite:///{db_file}"
 

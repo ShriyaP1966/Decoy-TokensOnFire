@@ -24,12 +24,27 @@ describe('team pairing', () => {
     renderRoutes(routes, ['/team/FIRE1']);
     expect(await screen.findByRole('heading', { name: 'Best pair: Heron and Teal' })).toBeInTheDocument();
     expect(screen.getByTestId('pair-coverage')).toHaveTextContent('Together they cover 4 of 4 error types (100%).');
+    // Exactly two short sentences, one per person. Who is covered by both, or by only one, is in the shields.
     const words = within(screen.getByTestId('pair-words'));
+    expect(words.getAllByRole('listitem')).toHaveLength(2);
     expect(words.getByText(/covers Swapped digits and Wrong date\./)).toBeInTheDocument();
     expect(words.getByText(/covers Wrong date, Missing exclusion and Wrong patient detail\./)).toBeInTheDocument();
-    expect(words.getByText('Both cover Wrong date.')).toBeInTheDocument();
-    expect(words.getByText(/Only Heron covers Swapped digits/)).toBeInTheDocument();
+    expect(screen.queryByText(/Both cover|Only Heron covers|relies on/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('uncovered')).not.toBeInTheDocument();
+  });
+
+  it('shows each person\'s own shield beside the combined one, and keeps them all', async () => {
+    serve(PAIRS_FULL);
+    renderRoutes(routes, ['/team/FIRE1']);
+    await screen.findByTestId('pair-shields');
+    const stage = within(screen.getByTestId('pair-shields'));
+    expect(await stage.findByRole('img', { name: /Heron and Teal together/ })).toBeInTheDocument();
+    expect(stage.getByRole('img', { name: /Heron's shield/ })).toBeInTheDocument();
+    expect(stage.getByRole('img', { name: /Teal's shield/ })).toBeInTheDocument();
+    expect(stage.getAllByRole('img')).toHaveLength(3);
+    // The shields are still all there once the animation has run.
+    await new Promise((r) => setTimeout(r, 900));
+    expect(stage.getAllByRole('img')).toHaveLength(3);
   });
 
   it('describes every shield in words so colour is not the only signal', async () => {
@@ -70,8 +85,10 @@ describe('team pairing', () => {
       },
     });
     renderRoutes(routes, ['/team/FIRE1']);
-    expect(await screen.findByTestId('uncovered')).toHaveTextContent('nobody in this pair caught Missing exclusion');
-    expect(screen.getByTestId('pair-coverage')).toHaveTextContent('3 of 4 error types (75%)');
+    // The gap is in the pair's coverage line and in the combined shield's words (it stays open, hatched and listed).
+    expect(await screen.findByTestId('pair-coverage')).toHaveTextContent('3 of 4 error types (75%)');
+    expect(await screen.findByRole('img', { name: /Heron and Teal together: .*Open: missing exclusion\./ })).toBeInTheDocument();
+    expect(within(screen.getByTestId('pair-words')).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('asks for a second reviewer when only one has finished', async () => {
@@ -172,8 +189,8 @@ describe('team pairing', () => {
     expect(within(foot).getAllByText('Uncovered')).toHaveLength(2);
     const section = screen.getByTestId('team-uncovered');
     expect(within(section).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Missing exclusion', 'Wrong patient detail']);
-    expect(screen.getByTestId('uncovered')).toHaveTextContent('nobody in this pair caught Missing exclusion and Wrong patient detail');
     expect(screen.getByTestId('pair-shields')).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: /Heron and Teal together: .*Open: missing exclusion, wrong patient detail\./ })).toBeInTheDocument();
   });
 
   it('with one reviewer: says the gap cannot be judged yet, still shows the grid and a waiting card', async () => {
@@ -233,8 +250,10 @@ describe('team pairing', () => {
       expect(within(first).getAllByRole('cell').map((c) => c.textContent)).toEqual(['— Not caught', '— Not caught', '✓ Caught', '— Not caught']);
       expect(within(second).getAllByRole('cell').map((c) => c.textContent)).toEqual(['✓ Caught', '✓ Caught', '— Not caught', '✓ Caught']);
       const words = within(screen.getByTestId('pair-words'));
-      expect(words.getByText(/Alex \(2\)/, { selector: 'strong' })).toBeInTheDocument();
-      expect(words.getByText(/Only Alex \(1\) covers Missing exclusion/)).toBeInTheDocument();
+      expect(words.getAllByRole('listitem').map((l) => l.textContent)).toEqual([
+        'Alex (2) covers Swapped digits, Wrong date and Wrong patient detail.',
+        'Alex (1) covers Missing exclusion.',
+      ]);
       // The coverage is exactly what the API sent.
       expect(screen.getByTestId('pair-coverage')).toHaveTextContent('Together they cover 4 of 4 error types (100%).');
     });

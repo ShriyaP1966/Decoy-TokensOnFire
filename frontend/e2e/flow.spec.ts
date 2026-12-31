@@ -35,7 +35,8 @@ test('the whole flow, from the homepage to team pairing, with the 50% numbers', 
     'You caught 2 of 4 planted errors. Your biggest gap: Missing exclusion, where you approved 1 of 1 claim with this error.',
   );
   await expect(page.getByTestId('replay-callout')).toContainText('Start here: claim SAMPLE-1046');
-  await expect(page.getByTestId('early-signal')).toHaveText('Early signal');
+  await expect(page.getByTestId('early-signal-note')).toContainText('Early signal.');
+  await expect(page.getByText('Early signal')).toHaveCount(1); // once, in the explanation box
   const catchRate = page.getByTestId('metric-catch');
   await expect(catchRate).toContainText('50%');
   await expect(catchRate).toContainText('2 of 4');
@@ -51,7 +52,7 @@ test('the whole flow, from the homepage to team pairing, with the 50% numbers', 
   await expect(page.getByTestId('planted-detail')).toContainText('Missing exclusion');
   await expect(page.getByRole('list', { name: 'Recorded events' }).getByText('The claim appeared')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Recorded events' }).getByText('Decided: approve')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Linked with missing this' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What was linked with this miss' })).toBeVisible();
   const slider = page.getByRole('slider', { name: 'Replay position' });
   await page.getByRole('button', { name: 'Play' }).click();
   await page.getByRole('button', { name: 'Pause' }).or(page.getByRole('button', { name: 'Replay again' })).first().click();
@@ -95,9 +96,10 @@ test('the whole flow, from the homepage to team pairing, with the 50% numbers', 
   await page.getByRole('link', { name: 'See team pairing' }).or(page.getByRole('link', { name: 'Team pairing' })).first().click();
   await expect(page.getByRole('heading', { name: 'Best pair: Heron and Teal' })).toBeVisible();
   await expect(page.getByTestId('pair-coverage')).toContainText('4 of 4 error types (100%)');
-  // Heron and Teal catch different things, so nobody is double-covered.
-  await expect(page.getByTestId('pair-words')).toContainText('Only Heron covers Swapped digits and Wrong date');
-  await expect(page.getByTestId('pair-words')).toContainText('Only Teal covers Missing exclusion and Wrong patient detail');
+  // Two short sentences, one per person. Heron and Teal catch different things, so nobody is double-covered.
+  await expect(page.getByTestId('pair-words').getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByTestId('pair-words')).toContainText('Heron covers Swapped digits and Wrong date');
+  await expect(page.getByTestId('pair-words')).toContainText('Teal covers Missing exclusion and Wrong patient detail');
   await expect(page.getByTestId('pair-words')).not.toContainText('Both cover');
   await expect(page.getByTestId('uncovered')).toHaveCount(0);
   // Manager view: the main gap comes first.
