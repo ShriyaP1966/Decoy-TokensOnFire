@@ -48,10 +48,18 @@ def _plant_challenge(claim: Claim) -> tuple[dict[str, Any], dict[str, Any]]:
     )
 
 
+def get_challenge_claim_id(db: Session) -> str | None:
+    """Return the claim ID reserved for the homepage challenge (excluded from rounds)."""
+    return db.scalar(select(Claim.id).order_by(Claim.claim_ref.asc()).limit(1))
+
+
 @router.get("/challenge", response_model=Challenge, operation_id="getChallenge")
 def get_challenge(db: Session = Depends(get_db)) -> Challenge:  # noqa: B008
     """Return the repeatable homepage 5-second challenge (zero planted fields)."""
-    claim = db.scalar(select(Claim).order_by(Claim.claim_ref.asc()).limit(1))
+    challenge_claim_id = get_challenge_claim_id(db)
+    if challenge_claim_id is None:
+        raise _not_found()
+    claim = db.get(Claim, challenge_claim_id)
     if claim is None:
         raise _not_found()
 
