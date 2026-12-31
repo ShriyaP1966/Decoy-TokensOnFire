@@ -2,11 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/endpoints';
-import { ApiError } from '../../api/errors';
+import { ApiError, isServerUnavailable } from '../../api/errors';
 import type { DecisionKind, ReviewItem, Section } from '../../api/types';
 import { SECTIONS } from '../../api/types';
 import { useOnline } from '../../lib/hooks';
 import { SECTION_LABEL } from '../../lib/format';
+import { SERVER_UNAVAILABLE } from '../../lib/serverStatus';
 import { setRound } from '../../session/sessionStore';
 import { BirdLogo } from '../../components/BirdLogo';
 import { BillPanel } from './BillPanel';
@@ -30,6 +31,8 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
   const [flagging, setFlagging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The decision that could not be saved yet, so "Try again" sends exactly that one. */
+  const [retry, setRetry] = useState<{ decision: DecisionKind; field?: Section } | null>(null);
   const submittingRef = useRef(false);
   const scrolledRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -58,13 +61,23 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
+    setRetry(null);
 
-    recorder.record('decision_made');
-    // A failed or slow event upload must never block the decision.
+    // decision_made is recorded once per claim, at a fixed time: pressing "Try again" sends the same event again
+    // (the server ignores a copy it already has), never a second one with a new time.
+    const decidedAt = recorder.recordDecisionMade();
+    // A slow event upload must never hold up the decision.
     await recorder.flushWithin(FLUSH_TIMEOUT_MS);
 
+    // The server only takes a claim's events until its decision is saved. If the events could not get through
+    // because the server is unreachable, send nothing yet: they stay saved, and "Try again" sends them first.
+    if (recorder.blockedByOutage()) {
+      fail(true, decision, field);
+      return;
+    }
+
     try {
-      const result = await api.recordDecision(sessionId, item.item_id, decision, recorder.elapsedMs(), field);
+      const result = await api.recordDecision(sessionId, item.item_id, decision, decidedAt, field);
       recorder.forget();
       if (result.remaining === 0) {
         void navigate(`/results/${sessionId}?round=${item.round}`, { replace: true });
@@ -80,9 +93,19 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
         release();
         return;
       }
-      setError('Your decision was not saved. Check your connection and try again.');
-      release();
+      fail(isServerUnavailable(e), decision, field);
     }
+  }
+
+  /** Nothing is lost: the claim stays on screen and "Try again" sends the same decision. */
+  function fail(unavailable: boolean, decision: DecisionKind, field?: Section) {
+    setError(
+      unavailable
+        ? `${SERVER_UNAVAILABLE} Your decision was not saved yet. Try again in a moment.`
+        : 'Your decision was not saved. Check your connection and try again.',
+    );
+    setRetry(field ? { decision, field } : { decision });
+    release();
   }
 
   /** Allow another decision (used after a failure, or if the same claim is still showing). */
@@ -159,9 +182,22 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
 
       <div className="decide" aria-live="polite">
         {error && (
-          <p className="banner banner--warn" role="alert" data-testid="decision-error">
-            {error}
-          </p>
+          <div className="banner banner--warn" role="alert" data-testid="decision-error">
+            <span>{error}</span>
+            {retry && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  disabled={submitting}
+                  onClick={() => void decide(retry.decision, retry.field)}
+                >
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
         )}
         {flagging ? (
           <FlagPicker

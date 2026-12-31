@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Results } from '../../api/types';
 import { BirdLogo } from '../../components/BirdLogo';
 import { ERROR_TYPE_LABEL } from '../../lib/format';
+import { isStubModel } from '../../lib/model';
 
 /**
  * The strongest moment on the site. Shown only on the Round 2 results page, after the round has ended:
@@ -22,6 +23,8 @@ export function Round2Reveal({ results }: { results: Results }) {
   }, [reduce]);
 
   const targeted = results.targeted_types;
+  // While the backend only has its stand-in rule, never say the bird "learned" anything.
+  const standIn = isStubModel(results.model_version);
 
   return (
     <section className="reveal" aria-labelledby="reveal-title" data-testid="round2-reveal" data-facing={facing}>
@@ -47,11 +50,18 @@ export function Round2Reveal({ results }: { results: Results }) {
       <div className="reveal__text" aria-live="polite">
         <p className="reveal__kicker">Round 2 is done</p>
         <h2 className="reveal__title" id="reveal-title">
-          I learned your blind spot.
+          {standIn ? 'Here is where I aimed Round 2.' : 'I learned your blind spot.'}
         </h2>
+        {standIn && (
+          <p className="reveal__lead" data-testid="stand-in-note">
+            These picks come from a simple stand-in rule, not a trained model. <span className="sample-tag">Sample values</span>
+          </p>
+        )}
         {targeted.length === 0 ? (
           <p className="reveal__lead">
-            This time I did not find a clear blind spot to aim at, so Round 2 was a general check.
+            {standIn
+              ? 'The stand-in rule did not pick a kind of mistake to aim at, so Round 2 was a general check.'
+              : 'This time I did not find a clear blind spot to aim at, so Round 2 was a general check.'}
           </p>
         ) : (
           <>

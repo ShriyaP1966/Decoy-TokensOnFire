@@ -200,9 +200,19 @@ describe('replay page', () => {
     expect(screen.getByText('Bill not opened')).toBeInTheDocument();
   });
 
-  it('with a real model version there is no "Sample values" label', async () => {
+  it('with the "stub" model version: the wording says stand-in rule, never a trained or real model', async () => {
+    await open({ ...REPLAY_MISSED, model_version: 'stub' });
+    const estimate = screen.getByTestId('miss-probability');
+    expect(estimate).toHaveTextContent(/Stand-in estimate \(not from a trained model\)/);
+    expect(estimate).not.toHaveTextContent(/^Model estimate/);
+    expect(document.body.textContent).toMatch(/stand-in rule, not a trained model/);
+    expect(document.body.textContent).not.toMatch(/patterns linked with the outcome in a model/);
+  });
+
+  it('with a real model version there is no "Sample values" label and the usual model wording', async () => {
     await open({ ...REPLAY_MISSED, model_version: 'v1.0' });
     expect(screen.queryByTestId('sample-values')).not.toBeInTheDocument();
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent(/^Model estimate of how likely/);
     expect(screen.getByTestId('miss-probability')).toHaveTextContent('71%');
   });
 

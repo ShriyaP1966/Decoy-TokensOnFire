@@ -2,12 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/endpoints';
-import { ApiError, NetworkError } from '../api/errors';
+import { ApiError, isServerUnavailable } from '../api/errors';
+import { SERVER_UNAVAILABLE } from '../lib/serverStatus';
 import { clearSession, saveSession, useSession } from '../session/sessionStore';
 import { NICKNAME_MAX, normaliseTeamCode, validateStartForm, type StartFormErrors } from '../lib/validation';
 
 function describeError(e: unknown): string {
-  if (e instanceof NetworkError) return 'Could not reach the server. It may be waking up. Try again in a moment.';
+  if (isServerUnavailable(e)) return `${SERVER_UNAVAILABLE} Your nickname and team code are kept. Try again in a moment.`;
   if (e instanceof ApiError) {
     if (e.status === 422) return 'The server did not accept those details. Check the nickname and team code.';
     if (e.status === 429) return 'Too many requests. Please wait a few seconds and try again.';
@@ -40,6 +41,11 @@ export default function Start() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    submit();
+  }
+
+  /** Creating a session is never retried automatically: only a button press sends it again. */
+  function submit() {
     if (mutation.isPending) return;
     const found = validateStartForm(nickname, teamCode);
     setErrors(found);
@@ -126,9 +132,12 @@ export default function Start() {
         </div>
 
         {mutation.isError && (
-          <p className="banner banner--warn" role="alert">
-            {describeError(mutation.error)}
-          </p>
+          <div className="banner banner--warn" role="alert" data-testid="start-error">
+            <span>{describeError(mutation.error)}</span>{' '}
+            <button type="button" className="btn btn--ghost" onClick={submit}>
+              Try again
+            </button>
+          </div>
         )}
 
         <button type="submit" className="btn btn--primary btn--lg" disabled={mutation.isPending}>

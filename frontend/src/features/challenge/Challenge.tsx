@@ -2,8 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/endpoints';
+import { isServerUnavailable } from '../../api/errors';
 import type { Bill, ChallengeAnswer, DecisionKind, Summary } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
+import { SERVER_UNAVAILABLE } from '../../lib/serverStatus';
 import { formatDate, formatRupees, splitAmount } from '../../lib/format';
 import { moneyImpact, moneySentence } from '../../lib/insights';
 import { useCountdown } from '../../lib/hooks';
@@ -244,7 +246,11 @@ function ChallengeCard({ challengeId, bill, summary }: { challengeId: string; bi
 
       {mutation.isError && (
         <div className="banner banner--warn challenge__error" role="alert">
-          <span>Your answer was not saved. Check your connection and try again.</span>{' '}
+          <span>
+            {isServerUnavailable(mutation.error)
+              ? `${SERVER_UNAVAILABLE} Your answer was not saved yet.`
+              : 'Your answer was not saved. Check your connection and try again.'}
+          </span>{' '}
           <button type="button" className="btn btn--ghost" onClick={() => lastDecision && decide(lastDecision)}>
             Retry
           </button>

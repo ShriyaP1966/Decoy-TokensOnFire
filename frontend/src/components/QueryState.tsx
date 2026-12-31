@@ -1,7 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ApiError, NetworkError } from '../api/errors';
+import { ApiError, isServerUnavailable } from '../api/errors';
 import { useOnline, useSlow } from '../lib/hooks';
+import { SERVER_UNAVAILABLE } from '../lib/serverStatus';
 import { BirdLoader } from './BirdLoader';
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
@@ -12,16 +13,16 @@ export function LoadingState({ label = 'Loading' }: { label?: string }) {
   );
 }
 
-/** Shown when the server has not answered after about 4 seconds (free servers sleep). */
+/**
+ * Shown when the server has not answered after about 4 seconds, and straight away while a request is being
+ * retried because the server is unreachable or waking up (free servers sleep).
+ */
 export function WakingUpState() {
   return (
-    <div className="state" data-testid="waking-up">
+    <div className="state" role="status" data-testid="waking-up">
       <BirdLoader label="Waking up the server" />
       <h2 className="h2">Waking up the server</h2>
-      <p>
-        The server sleeps when nobody is using it. It can take up to a minute to wake. You do not need to do
-        anything.
-      </p>
+      <p>This can take up to a minute. You do not need to do anything.</p>
     </div>
   );
 }
@@ -73,10 +74,10 @@ export function DefaultError({ error, onRetry }: { error: unknown; onRetry?: () 
       </ErrorState>
     );
   }
-  if (error instanceof NetworkError) {
+  if (isServerUnavailable(error)) {
     return (
       <ErrorState title="Cannot reach the server" onRetry={onRetry}>
-        The server may be asleep or your connection may be unstable. Try again in a moment.
+        {SERVER_UNAVAILABLE} Try again in a moment.
       </ErrorState>
     );
   }
@@ -117,7 +118,14 @@ interface QueryStateProps<T> {
 /** One place for loading, slow-wake-up, offline and error states. */
 export function QueryState<T>({ query, loadingLabel, onError, children }: QueryStateProps<T>) {
   const slow = useSlow(query.isPending);
+  // The server is unreachable or waking up and the request is being tried again (for up to about a minute):
+  // say so right away, whether this is the first load, a refetch, or "Try again" after an error.
+  if (query.isFetching && query.failureCount > 0 && isServerUnavailable(query.failureReason)) return <WakingUpState />;
   if (query.isPending) return slow ? <WakingUpState /> : <LoadingState label={loadingLabel} />;
+  if (query.isError && query.isFetching) {
+    // "Try again" was pressed: show progress instead of the old error until the first answer comes back.
+    return isServerUnavailable(query.error) ? <WakingUpState /> : <LoadingState label={loadingLabel} />;
+  }
   if (query.isError) {
     const custom = onError?.(query.error);
     if (custom !== undefined) return <>{custom}</>;
