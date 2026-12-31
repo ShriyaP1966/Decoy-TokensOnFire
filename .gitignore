@@ -1,0 +1,26 @@
+Decoy_Plan_*.pdf
+START_HERE.md
+QUESTIONS.md
+PROGRESS.md
+CLAUDE.md
+AGENTS.md
+.claude/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Screenshots: only the best 6 are committed. The rest stay on disk (npm run test:e2e:shots recreates all 64).
+docs/screenshots/*
+!docs/screenshots/01-home-ready-1280-light.png
+!docs/screenshots/06-review-bill-open-1280-light.png
+!docs/screenshots/08-results-round1-1280-light.png
+!docs/screenshots/09-replay-1280-light.png
+!docs/screenshots/10-round2-reveal-1280-dark.png
+!docs/screenshots/16-team-gap-1280-light.png
