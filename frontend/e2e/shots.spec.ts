@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { fiftyPercentMove, perfectMove, playRound, startSession, teammateMove } from './helpers';
 
@@ -11,10 +11,44 @@ const SIZES = [
 ];
 const SCHEMES = ['light', 'dark'] as const;
 
-async function shot(page: Page, file: string, tag: string) {
+// The screenshots that are committed to the repo. For these, a second screenshot is taken half a second
+// later and must be identical, which proves nothing was still moving.
+const COMMITTED = new Set(['01-home-ready', '06-review-bill-open', '08-results-round1', '09-replay', '10-round2-reveal', '16-team-gap']);
+
+/** Waits until nothing is moving: fonts loaded, every finite animation finished, the results count-up done. */
+async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: `${OUT}${file}-${tag}.png`, fullPage: true });
+  await page.waitForFunction(
+    () => {
+      const running = document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && a.effect !== null && a.effect.getComputedTiming().iterations !== Infinity);
+      const counting = document.querySelectorAll('.metric__big [aria-hidden="true"]').length;
+      return running.length === 0 && counting === 0;
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+}
+
+// The "Example" previews on the homepage loop forever, so they are never "finished". While a picture is taken,
+// animations are switched off with a style, which shows them in their resting state, the same every time.
+const NO_MOTION = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+
+async function shot(page: Page, file: string, tag: string) {
+  await settle(page);
+  const style = await page.addStyleTag({ content: NO_MOTION });
+  try {
+    await page.waitForTimeout(100);
+    const first = await page.screenshot({ path: `${OUT}${file}-${tag}.png`, fullPage: true });
+    if (COMMITTED.has(file)) {
+      await page.waitForTimeout(500);
+      const second = await page.screenshot({ fullPage: true });
+      expect(second.equals(first), `${file}-${tag}: the page was still changing when the screenshot was taken`).toBe(true);
+    }
+  } finally {
+    await style.evaluate((el) => el.parentNode?.removeChild(el));
+  }
 }
 
 for (const size of SIZES) {
