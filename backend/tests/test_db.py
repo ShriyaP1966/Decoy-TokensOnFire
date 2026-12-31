@@ -1,12 +1,13 @@
 """Tests for DB helpers, Alembic migration round-trip, and schema constraints."""
 
+import importlib.util
 from pathlib import Path
 from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect
+from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.db import (
@@ -276,3 +277,81 @@ def test_alembic_round_trip_and_constraints(tmp_path: Path) -> None:
         engine.dispose()
 
     command.upgrade(cfg, "head")
+
+
+def test_session_item_planted_none_stores_sql_null(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'null_check.sqlite3'}"
+    cfg = _alembic_config(db_url)
+    command.upgrade(cfg, "head")
+
+    engine = create_db_engine(db_url)
+    try:
+        session_factory = create_session_factory(engine)
+        with session_factory() as db:
+            claim = Claim(
+                claim_ref="SYNTH-NULL",
+                bill={"total_amount": 100},
+                genuine_summary={"amounts": "100"},
+                data_version="v0-test",
+            )
+            sess = SessionRecord(
+                nickname="NullCheck",
+                team_code=None,
+                token_hash="hash-null-check",
+                current_round=1,
+            )
+            db.add_all([claim, sess])
+            db.flush()
+
+            item = SessionItem(
+                session_id=sess.id,
+                claim_id=claim.id,
+                round=1,
+                position=1,
+                shown_summary={"amounts": "100"},
+                planted=None,
+            )
+            db.add(item)
+            db.commit()
+
+            found = db.scalar(
+                select(SessionItem).where(
+                    SessionItem.id == item.id,
+                    SessionItem.planted.is_(None),
+                )
+            )
+            assert found is not None
+            assert found.id == item.id
+            assert found.planted is None
+    finally:
+        engine.dispose()
+
+
+def test_alembic_env_loads_database_url_from_dotenv(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    env_py_path = BACKEND_ROOT / "alembic" / "env.py"
+    spec = importlib.util.spec_from_file_location("test_alembic_env", env_py_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text("DATABASE_URL=postgresql://user:pass@dotenv-host/db\n", encoding="utf-8")
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert (
+        module._get_database_url(None, env_file=dotenv_path)
+        == "postgresql+psycopg://user:pass@dotenv-host/db"
+    )
+
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@exported-host/db")
+    assert (
+        module._get_database_url(None, env_file=dotenv_path)
+        == "postgresql+psycopg://user:pass@exported-host/db"
+    )
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        module._get_database_url(None, env_file=tmp_path / "missing.env")

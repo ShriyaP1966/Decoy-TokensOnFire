@@ -13,7 +13,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import APP_VERSION
 from app.config import Settings, load_settings
 from app.db import connect_with_retry, create_db_engine, create_session_factory
+from app.routes.challenge import router as challenge_router
 from app.routes.health import router as health_router
+from app.routes.sessions import router as sessions_router
 from app.schemas import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -116,6 +118,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(health_router)
+    api_v1.include_router(challenge_router)
+    api_v1.include_router(sessions_router)
     app.include_router(api_v1)
 
     return app
