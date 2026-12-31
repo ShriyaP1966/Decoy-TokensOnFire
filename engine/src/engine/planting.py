@@ -196,7 +196,12 @@ def _remove_exclusion(text: str, exclusion: str) -> str:
 
         result = text[:separator_start] + text[end:]
 
-    return result.strip()
+    cleaned = result.strip()
+
+    if not cleaned:
+        return "No exclusions listed"
+
+    return cleaned
 
 def plant(
     claim: dict[str, Any],

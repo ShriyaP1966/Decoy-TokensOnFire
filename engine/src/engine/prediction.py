@@ -1,6 +1,11 @@
-﻿"""Reviewer miss prediction and model explanations for Decoy."""
+﻿
+"""Reviewer miss prediction and model explanations for Decoy."""
+
 from __future__ import annotations
 
+import json
+import math
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
 if TYPE_CHECKING:
@@ -15,7 +20,7 @@ class _Reason(TypedDict):
     contribution: float
 
 
-MODEL_VERSION = "0.1.0"
+MODEL_VERSION = "sim-1.0"
 
 ERROR_TYPES = {
     "swapped_digits",
@@ -43,11 +48,12 @@ _LABELS = {
     },
 }
 
+_MODEL_PATH = Path(__file__).resolve().parent / "data" / "model.json"
+
 _model_state: dict[str, Any] | None = None
 
 
-def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:    
-    import numpy as np
+def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
     """Validate and convert one export row into model input."""
 
     if not isinstance(row, dict):
@@ -76,6 +82,7 @@ def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
         raise ValueError("Unknown error_type.")
 
     difficulty = row["difficulty"]
+
     if (
         isinstance(difficulty, bool)
         or not isinstance(difficulty, int)
@@ -87,12 +94,16 @@ def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
         raise ValueError("Unknown outcome.")
 
     features = row["features"]
+
     if not isinstance(features, dict):
         raise ValueError("features must be an object.")
 
     forbidden = FORBIDDEN_FEATURES.intersection(features)
+
     if forbidden:
-        raise ValueError(f"Forbidden model features supplied: {sorted(forbidden)}")
+        raise ValueError(
+            f"Forbidden model features supplied: {sorted(forbidden)}"
+        )
 
     model_input: dict[str, Any] = {
         "error_type": row["error_type"],
@@ -106,12 +117,13 @@ def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"Feature {name!r} must be numeric.")
 
-        if not np.isfinite(value):
+        if not math.isfinite(value):
             raise ValueError(f"Feature {name!r} must be finite.")
 
         model_input[f"features__{name}"] = float(value)
 
     target = 1 if row["outcome"] == "missed" else 0
+
     return model_input, target
 
 
@@ -119,24 +131,25 @@ def _usable_rows(
     rows: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], np.ndarray, list[str]]:
     """Prepare rows, excluding wrong_reason outcomes."""
+
     import numpy as np
 
     if not isinstance(rows, list):
         raise ValueError("rows must be a list.")
 
-    prepared = []
-    targets = []
-    groups = []
+    prepared: list[dict[str, Any]] = []
+    targets: list[int] = []
+    groups: list[str] = []
 
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("Every training row must be an object.")
 
-        # Wrong-reason reviews are excluded from binary training.
         if row.get("outcome") == "wrong_reason":
             continue
 
         model_input, target = _prepare_row(row)
+
         prepared.append(model_input)
         targets.append(target)
         groups.append(row["reviewer_id"])
@@ -154,6 +167,8 @@ def _fit_pipeline(
     inputs: list[dict[str, Any]],
     targets: np.ndarray,
 ) -> tuple[DictVectorizer, LogisticRegression, np.ndarray]:
+    """Fit vectorizer and logistic regression."""
+
     from sklearn.feature_extraction import DictVectorizer
     from sklearn.linear_model import LogisticRegression
 
@@ -162,9 +177,9 @@ def _fit_pipeline(
 
     model = LogisticRegression(
         max_iter=1000,
-        class_weight="balanced",
         random_state=42,
     )
+
     model.fit(matrix, targets)
 
     return vectorizer, model, matrix
@@ -172,6 +187,7 @@ def _fit_pipeline(
 
 def train_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Train the miss-prediction model from exported review rows."""
+
     import numpy as np
 
     global _model_state
@@ -213,11 +229,8 @@ def _make_baseline_input(
 
 
 def evaluate_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Compare the full model with an error-type-only baseline.
+    """Compare full model with error-type-only baseline using GroupKFold."""
 
-    Uses GroupKFold so the same reviewer does not appear in both
-    training and validation portions of a fold.
-    """
     import numpy as np
     from sklearn.metrics import brier_score_loss, log_loss
     from sklearn.model_selection import GroupKFold
@@ -225,6 +238,7 @@ def evaluate_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
     inputs, targets, groups = _usable_rows(rows)
 
     reviewer_count = len(set(groups))
+
     if reviewer_count < 2:
         raise ValueError("Grouped evaluation requires at least two reviewers.")
 
@@ -250,30 +264,51 @@ def evaluate_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
             train_inputs,
             y_train,
         )
-        full_matrix = full_vectorizer.transform(test_inputs)
-        full_predictions[test_idx] = full_model.predict_proba(full_matrix)[:, 1]
 
-        baseline_train = [_make_baseline_input(inputs[i]) for i in train_idx]
-        baseline_test = [_make_baseline_input(inputs[i]) for i in test_idx]
+        full_matrix = full_vectorizer.transform(test_inputs)
+
+        full_predictions[test_idx] = (
+            full_model.predict_proba(full_matrix)[:, 1]
+        )
+
+        baseline_train = [
+            _make_baseline_input(inputs[i]) for i in train_idx
+        ]
+
+        baseline_test = [
+            _make_baseline_input(inputs[i]) for i in test_idx
+        ]
 
         baseline_vectorizer, baseline_model, _ = _fit_pipeline(
             baseline_train,
             y_train,
         )
+
         baseline_matrix = baseline_vectorizer.transform(baseline_test)
-        baseline_predictions[test_idx] = baseline_model.predict_proba(baseline_matrix)[:, 1]
+
+        baseline_predictions[test_idx] = (
+            baseline_model.predict_proba(baseline_matrix)[:, 1]
+        )
 
     return {
         "folds": folds,
         "reviewers": reviewer_count,
         "rows": len(targets),
         "model": {
-            "log_loss": float(log_loss(targets, full_predictions, labels=[0, 1])),
-            "brier_score": float(brier_score_loss(targets, full_predictions)),
+            "log_loss": float(
+                log_loss(targets, full_predictions, labels=[0, 1])
+            ),
+            "brier_score": float(
+                brier_score_loss(targets, full_predictions)
+            ),
         },
         "error_type_baseline": {
-            "log_loss": float(log_loss(targets, baseline_predictions, labels=[0, 1])),
-            "brier_score": float(brier_score_loss(targets, baseline_predictions)),
+            "log_loss": float(
+                log_loss(targets, baseline_predictions, labels=[0, 1])
+            ),
+            "brier_score": float(
+                brier_score_loss(targets, baseline_predictions)
+            ),
         },
     }
 
@@ -295,7 +330,11 @@ def _reason_label(feature_name: str, value: float) -> str:
             return "Usual review time"
 
         if name == "approvals_streak":
-            return "Several approvals in a row" if value > 0 else "No recent approval streak"
+            return (
+                "Several approvals in a row"
+                if value > 0
+                else "No recent approval streak"
+            )
 
         if name == "position":
             return "Review position"
@@ -305,25 +344,14 @@ def _reason_label(feature_name: str, value: float) -> str:
     if feature_name == "difficulty":
         return "Harder-to-spot error" if value > 1 else "Error difficulty"
 
-    if feature_name.startswith("error_type="):
-        return "Error type"
-
     return "Review pattern"
 
 
-
 def explain(features: dict[str, Any]) -> dict[str, Any]:
-    """Predict miss probability and return understandable contributions.
+    """Predict miss probability using portable JSON model inference.
 
-    Requires train_model() to have been called first.
-
-    Input must contain error_type, difficulty, and the same behavioural
-    feature keys used during training.
+    This function does not require training or ML libraries at runtime.
     """
-    import numpy as np
-
-    if _model_state is None:
-        raise RuntimeError("Train the model before calling explain().")
 
     if not isinstance(features, dict):
         raise ValueError("features must be an object.")
@@ -343,34 +371,86 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
 
     model_input, _ = _prepare_row(row)
 
-    vectorizer = _model_state["vectorizer"]
-    model = _model_state["model"]
-    matrix = vectorizer.transform([model_input])
+    if not _MODEL_PATH.exists():
+        raise RuntimeError("Trained model file is missing.")
 
-    probability = float(model.predict_proba(matrix)[0, 1])
+    model_data = json.loads(
+        _MODEL_PATH.read_text(encoding="utf-8")
+    )
 
-    values = np.asarray(matrix.toarray()[0], dtype=float)
-    means = _model_state["training_mean"]
-    coefficients = model.coef_[0]
+    names = model_data["feature_names"]
+    coefficients = model_data["coefficients"]
+    averages = model_data["training_averages"]
+    intercept = float(model_data["intercept"])
 
-    contributions = coefficients * (values - means)
-    names = _model_state["feature_names"]
+    if not (
+        len(names) == len(coefficients) == len(averages)
+    ):
+        raise ValueError("Invalid model file: feature dimensions differ.")
+
+    values: list[float] = []
+
+    for name in names:
+        if name.startswith("error_type="):
+            value = float(
+                model_input["error_type"]
+                == name.removeprefix("error_type=")
+            )
+        else:
+            value = float(model_input.get(name, 0.0))
+
+        values.append(value)
+
+    linear_score = intercept + sum(
+        float(coefficient) * value
+        for coefficient, value in zip(
+            coefficients,
+            values,
+            strict=True,
+        )
+    )
+
+    if linear_score >= 0:
+        probability = 1.0 / (1.0 + math.exp(-linear_score))
+    else:
+        exp_score = math.exp(linear_score)
+        probability = exp_score / (1.0 + exp_score)
 
     reasons: list[_Reason] = []
+    error_type_contribution = 0.0
 
-    for name, value, contribution in zip(
-        names, values, contributions, strict=True
+    for name, value, coefficient, average in zip(
+        names,
+        values,
+        coefficients,
+        averages,
+        strict=True,
     ):
-        contribution_value = float(contribution)
+        contribution = float(coefficient) * (
+            value - float(average)
+        )
 
-        if abs(contribution_value) < 1e-8:
+        if abs(contribution) < 1e-8:
+            continue
+
+        if name.startswith("error_type="):
+            error_type_contribution += contribution
             continue
 
         reasons.append(
             {
-                "feature": str(name),
-                "label": _reason_label(str(name), float(value)),
-                "contribution": contribution_value,
+                "feature": name,
+                "label": _reason_label(name, value),
+                "contribution": contribution,
+            }
+        )
+
+    if abs(error_type_contribution) >= 1e-8:
+        reasons.append(
+            {
+                "feature": "error_type",
+                "label": f"Error type: {model_input['error_type']}",
+                "contribution": error_type_contribution,
             }
         )
 
@@ -382,7 +462,7 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
     return {
         "miss_probability": probability,
         "reasons": reasons[:3],
-        "model_version": MODEL_VERSION,
+        "model_version": model_data["model_version"],
     }
 
 
@@ -390,8 +470,10 @@ def validate_shap(
     sample_features: dict[str, Any],
 ) -> dict[str, float]:
     """Compare coefficient-based contributions with SHAP contributions."""
+
     import numpy as np
     import shap
+
     if _model_state is None:
         raise RuntimeError("Train the model before validating SHAP.")
 
@@ -412,6 +494,7 @@ def validate_shap(
 
     vectorizer = _model_state["vectorizer"]
     model = _model_state["model"]
+
     matrix = vectorizer.transform([model_input])
     values = np.asarray(matrix.toarray(), dtype=float)
 
@@ -422,8 +505,8 @@ def validate_shap(
         model,
         _model_state["background"],
     )
-    shap_values = explainer.shap_values(values)
 
+    shap_values = explainer.shap_values(values)
     shap_array = np.asarray(shap_values)
 
     if shap_array.ndim == 3:
@@ -438,6 +521,3 @@ def validate_shap(
         "max_absolute_difference": float(np.max(difference)),
         "mean_absolute_difference": float(np.mean(difference)),
     }
-
-
-

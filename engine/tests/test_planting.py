@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from engine.checking import check
-from engine.planting import plant
+from engine.planting import _remove_exclusion, plant
 
 
 @pytest.fixture
@@ -106,5 +106,13 @@ def test_missing_exclusion_cannot_be_planted(claim: dict[str, Any]) -> None:
 
     with pytest.raises(ValueError):
         plant(claim, "missing_exclusion", 1, seed=1)
+
+def test_remove_only_exclusion_returns_no_exclusions_listed() -> None:
+    result = _remove_exclusion(
+        "Cosmetic treatment",
+        "Cosmetic treatment",
+    )
+
+    assert result == "No exclusions listed"        
 
 
