@@ -1,0 +1,226 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
+import type { Replay as ReplayData } from '../api/types';
+import { server } from '../mocks/server';
+import { saveSession } from '../session/sessionStore';
+import { REPLAY_FALSE_ALARM, REPLAY_MISSED, REPLAY_WRONG_REASON } from '../test/fixtures';
+import { renderRoutes } from '../test/render';
+import Replay from './Replay';
+
+const base = 'http://api.test/api/v1';
+const routes = [
+  { path: '/replay/:id/:itemId', element: <Replay /> },
+  { path: '/results/:id', element: <p>results page</p> },
+  { path: '/review/:id', element: <p>review page</p> },
+  { path: '/start', element: <p>start page</p> },
+];
+
+function serve(data: ReplayData | (() => Response)) {
+  server.use(http.get(`${base}/sessions/:id/items/:itemId/replay`, () => (typeof data === 'function' ? data() : HttpResponse.json(data))));
+}
+
+async function open(data: ReplayData | (() => Response) = REPLAY_MISSED, waitFor = 'replay-stage') {
+  saveSession({ sessionId: 'sess-1', token: 'tok', round: 1, nickname: 'Heron', teamCode: null });
+  serve(data);
+  const utils = renderRoutes(routes, ['/replay/sess-1/item-5?round=1']);
+  await screen.findByTestId(waitFor);
+  return utils;
+}
+
+describe('replay page', () => {
+  it('says it is a reconstruction from events, not a recording', async () => {
+    await open();
+    expect(screen.getByTestId('reconstruction-note')).toHaveTextContent(/reconstruction from the events recorded/i);
+    expect(screen.getByTestId('reconstruction-note')).toHaveTextContent(/not a screen recording/i);
+  });
+
+  it('shows the real events in a plain list, with times', async () => {
+    await open();
+    const list = screen.getByRole('list', { name: 'Recorded events' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      '0.0 sThe claim appeared',
+      '1.4 sScrolled the AI summary',
+      '4.1 sDecided: approve',
+    ]);
+  });
+
+  it('says the bill was not opened when no bill event exists, and shows the planted error', async () => {
+    await open();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The bill was not opened on claim SAMPLE-1046');
+    expect(screen.getByText(/Original bill/)).toHaveTextContent('(not opened)');
+    const detail = screen.getByTestId('planted-detail');
+    expect(detail).toHaveTextContent('Planted error');
+    expect(detail).toHaveTextContent('Missing exclusion in the exclusions section');
+    expect(detail).toHaveTextContent('Physiotherapy after discharge');
+    expect(detail).toHaveTextContent('No exclusions listed');
+  });
+
+  it('shows reasons as "linked with missing this", never "caused"', async () => {
+    await open();
+    const panel = screen.getByRole('heading', { name: 'Linked with missing this' }).closest('section') as HTMLElement;
+    expect(within(panel).getByText('Bill not opened')).toBeInTheDocument();
+    expect(within(panel).getByText('Faster than your usual time')).toBeInTheDocument();
+    expect(within(panel).getAllByText(/Linked with missing this \(\+/)).toHaveLength(2);
+    expect(within(panel).getByText(/Linked with catching this \(-0\.9\)/)).toBeInTheDocument();
+    expect(within(panel).getByText('71%')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/caused|because of/i);
+  });
+
+  it('starts at the beginning and the scrubber moves the replay to a chosen time', async () => {
+    await open();
+    expect(screen.getByTestId('ghost-cursor')).toBeInTheDocument();
+    const slider = screen.getByRole('slider', { name: 'Replay position' });
+    expect(slider).toHaveValue('0');
+    expect(screen.getByText('not decided yet')).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: '4900' } });
+    expect(screen.getByText('Approve', { selector: '.chip' })).toBeInTheDocument();
+    expect(slider).toHaveAttribute('aria-valuetext', '4.9 s of 4.9 s');
+  });
+
+  it('plays and pauses', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    await open();
+    const play = screen.getByRole('button', { name: 'Play' });
+    await act(async () => {
+      play.click();
+    });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    const value = Number((screen.getByRole('slider', { name: 'Replay position' }) as HTMLInputElement).value);
+    expect(value).toBeGreaterThan(1000);
+    await act(async () => {
+      screen.getByRole('button', { name: 'Pause' }).click();
+    });
+    const paused = Number((screen.getByRole('slider', { name: 'Replay position' }) as HTMLInputElement).value);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(Number((screen.getByRole('slider', { name: 'Replay position' }) as HTMLInputElement).value)).toBe(paused);
+  });
+
+  it('shows opened bill sections as the replay passes them', async () => {
+    const withBill: ReplayData = {
+      ...REPLAY_MISSED,
+      outcome: 'caught',
+      events: [
+        { type: 'item_shown', t_ms: 0 },
+        { type: 'bill_opened', t_ms: 1000 },
+        { type: 'section_opened', t_ms: 2000, target: 'exclusions' },
+        { type: 'decision_made', t_ms: 3000 },
+      ],
+    };
+    await open(withBill);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Replay: claim SAMPLE-1046');
+    expect(screen.getAllByText(/Exclusions/, { selector: '.stage__label' })[0]).toHaveTextContent('(not opened)');
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '2500' } });
+    expect(screen.getAllByText(/Exclusions/, { selector: '.stage__label' })[0]).toHaveTextContent('(opened)');
+  });
+
+  it('copes with a genuine claim: no planted error, no reasons (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, planted: null, outcome: 'correct_approval', miss_probability: null, reasons: [] });
+    expect(screen.queryByTestId('planted-detail')).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-planted')).toHaveTextContent('There was no planted error in this claim, so there is no miss probability or reasons to show.');
+    expect(screen.queryByText(/Model estimate/)).not.toBeInTheDocument();
+  });
+
+  it('copes with a planted claim that has no reasons or probability (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, miss_probability: null, reasons: [] });
+    expect(screen.getByText('No reasons are available for this claim.')).toBeInTheDocument();
+  });
+
+  it('copes with no recorded events at all (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, events: [] });
+    expect(screen.getByText('No events were recorded for this claim.')).toBeInTheDocument();
+    expect(screen.queryByTestId('ghost-cursor')).not.toBeInTheDocument();
+  });
+
+  it('says to finish the round when the replay is requested early (409)', async () => {
+    saveSession({ sessionId: 'sess-1', token: 'tok', round: 1, nickname: 'Heron', teamCode: null });
+    serve(() => HttpResponse.json({ code: 'invalid_round_state', message: 'x' }, { status: 409 }));
+    renderRoutes(routes, ['/replay/sess-1/item-5']);
+    expect(await screen.findByText('Finish the round first')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to your claims' })).toHaveAttribute('href', '/review/sess-1');
+  });
+
+  it('shows a clear message for a claim that does not exist (404)', async () => {
+    saveSession({ sessionId: 'sess-1', token: 'tok', round: 1, nickname: 'Heron', teamCode: null });
+    serve(() => HttpResponse.json({ code: 'not_found', message: 'x' }, { status: 404 }));
+    renderRoutes(routes, ['/replay/sess-1/nope']);
+    expect(await screen.findByText('No replay for that claim')).toBeInTheDocument();
+  });
+
+  it('links back to the results of the right round', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('link', { name: /Back to results/ }));
+    expect(await screen.findByText('results page')).toBeInTheDocument();
+  });
+
+  it('for a wrong reason, says which section the reader flagged and where the error really was', async () => {
+    await open(REPLAY_WRONG_REASON);
+    const note = screen.getByTestId('flag-detail');
+    expect(note).toHaveTextContent('You flagged the Amounts section.');
+    expect(note).toHaveTextContent('The planted error was in the Exclusions section.');
+    expect(screen.getByText('You flagged this')).toBeInTheDocument();
+    // At the end of the replay the decision chip names the section too.
+    fireEvent.change(screen.getByRole('slider', { name: 'Replay position' }), { target: { value: '3800' } });
+    expect(screen.getByText('Flag a problem: Amounts', { selector: '.chip' })).toBeInTheDocument();
+  });
+
+  it('for a false alarm, says which section the reader flagged and that nothing was wrong', async () => {
+    await open(REPLAY_FALSE_ALARM);
+    const note = screen.getByTestId('flag-detail');
+    expect(note).toHaveTextContent('You flagged the Dates section.');
+    expect(note).toHaveTextContent('no planted error');
+  });
+
+  it('shows no flag note when the reader approved (a missed claim)', async () => {
+    await open(REPLAY_MISSED);
+    expect(screen.queryByTestId('flag-detail')).not.toBeInTheDocument();
+  });
+
+  it('hides the miss-probability sentence when miss_probability is null (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, miss_probability: null });
+    expect(screen.queryByText(/Model estimate/)).not.toBeInTheDocument();
+    expect(screen.getByText('Bill not opened')).toBeInTheDocument(); // the reasons still show
+  });
+
+  it('with the "stub" model version: shows the numbers but labels them "Sample values", next to the reasons and the probability', async () => {
+    await open({ ...REPLAY_MISSED, model_version: 'stub' });
+    const labels = screen.getAllByTestId('sample-values');
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toHaveTextContent('Sample values');
+    expect(screen.getByRole('heading', { name: /Linked with missing this/ })).toContainElement(labels[0] as HTMLElement);
+    expect(screen.getByTestId('miss-probability')).toContainElement(labels[1] as HTMLElement);
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent('71%');
+    expect(screen.getByText('Bill not opened')).toBeInTheDocument();
+  });
+
+  it('with a real model version there is no "Sample values" label', async () => {
+    await open({ ...REPLAY_MISSED, model_version: 'v1.0' });
+    expect(screen.queryByTestId('sample-values')).not.toBeInTheDocument();
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent('71%');
+  });
+
+  it('a miss probability of 0 is a real value and is shown (not treated as missing)', async () => {
+    await open({ ...REPLAY_MISSED, miss_probability: 0, outcome: 'caught', decision: 'flag', flagged_field: 'exclusions' });
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent('0%');
+  });
+
+  it('a miss probability of 1 is shown too', async () => {
+    await open({ ...REPLAY_MISSED, miss_probability: 1 });
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent('100%');
+  });
+
+  it('for a genuine claim (null and []) hides the probability and reasons and says there was no planted error', async () => {
+    await open({ ...REPLAY_MISSED, planted: null, outcome: 'correct_approval', miss_probability: null, reasons: [], model_version: 'stub' });
+    expect(screen.getByTestId('no-planted')).toHaveTextContent('no planted error in this claim');
+    expect(screen.queryByTestId('miss-probability')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bill not opened')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sample-values')).not.toBeInTheDocument();
+  });
+});
