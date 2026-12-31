@@ -1,6 +1,7 @@
 import type { Bill, ErrorType, Pairs, Planted, Results, TypeResult } from '../api/types';
 import { ERROR_TYPES } from '../api/types';
 import { ERROR_TYPE_LABEL, formatRupees } from './format';
+import { displayNames } from './reviewerNames';
 
 /* ------------------------------------------------------------------ money */
 
@@ -112,7 +113,8 @@ const words = (items: readonly string[]) =>
 export function teamInsight(pairs: Pairs): TeamInsight {
   const { reviewers } = pairs;
   const catchers = Object.fromEntries(ERROR_TYPES.map((t) => [t, [] as string[]])) as Record<ErrorType, string[]>;
-  for (const r of reviewers) for (const t of r.caught_types) catchers[t].push(r.nickname);
+  const names = displayNames(reviewers);
+  for (const r of reviewers) for (const t of r.caught_types) catchers[t].push(names.get(r.reviewer_id) ?? r.nickname);
 
   const uncovered = ERROR_TYPES.filter((t) => catchers[t].length === 0);
   const singles = ERROR_TYPES.filter((t) => catchers[t].length === 1).map((t) => ({

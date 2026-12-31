@@ -202,4 +202,58 @@ describe('team pairing', () => {
     const { internalLinksThatDoNotExist } = await import('../test/helpers');
     expect(internalLinksThatDoNotExist(container)).toEqual([]);
   });
+
+  describe('two reviewers with the same nickname', () => {
+    // Found in a real browser against the real backend: the page said "Best pair: Alex and Alex".
+    const SAME: Pairs = {
+      reviewers: [
+        { reviewer_id: 'r1', nickname: 'Alex', caught_types: ['missing_exclusion'] },
+        { reviewer_id: 'r2', nickname: 'Alex', caught_types: ['swapped_digits', 'wrong_date', 'wrong_patient_detail'] },
+      ],
+      best_pair: {
+        a: 'r2',
+        b: 'r1',
+        coverage: { count: 4, total: 4, value: 1 },
+        by_type: [
+          { error_type: 'swapped_digits', covered_by: ['a'] },
+          { error_type: 'wrong_date', covered_by: ['a'] },
+          { error_type: 'missing_exclusion', covered_by: ['b'] },
+          { error_type: 'wrong_patient_detail', covered_by: ['a'] },
+        ],
+      },
+    };
+
+    it('tells them apart in the table, the pair and the sentences, in the order the API listed them', async () => {
+      serve(SAME);
+      renderRoutes(routes, ['/team/FIRE1']);
+      expect(await screen.findByRole('heading', { name: 'Best pair: Alex (2) and Alex (1)' })).toBeInTheDocument();
+      const table = screen.getByRole('table', { name: 'Who caught what' });
+      const first = within(table).getByRole('row', { name: /^Alex \(1\)/ });
+      const second = within(table).getByRole('row', { name: /^Alex \(2\)/ });
+      expect(within(first).getAllByRole('cell').map((c) => c.textContent)).toEqual(['— Not caught', '— Not caught', '✓ Caught', '— Not caught']);
+      expect(within(second).getAllByRole('cell').map((c) => c.textContent)).toEqual(['✓ Caught', '✓ Caught', '— Not caught', '✓ Caught']);
+      const words = within(screen.getByTestId('pair-words'));
+      expect(words.getByText(/Alex \(2\)/, { selector: 'strong' })).toBeInTheDocument();
+      expect(words.getByText(/Only Alex \(1\) covers Missing exclusion/)).toBeInTheDocument();
+      // The coverage is exactly what the API sent.
+      expect(screen.getByTestId('pair-coverage')).toHaveTextContent('Together they cover 4 of 4 error types (100%).');
+    });
+
+    it('a nickname used once is shown exactly as sent, and the check ignores case (failure case for the rename)', async () => {
+      serve({
+        reviewers: [
+          { reviewer_id: 'r1', nickname: 'Heron', caught_types: ['wrong_date'] },
+          { reviewer_id: 'r2', nickname: 'alex', caught_types: ['wrong_date'] },
+          { reviewer_id: 'r3', nickname: 'ALEX', caught_types: [] },
+        ],
+        best_pair: null,
+      });
+      renderRoutes(routes, ['/team/FIRE1']);
+      const table = await screen.findByRole('table', { name: 'Who caught what' });
+      const names = within(table)
+        .getAllByRole('rowheader')
+        .map((h) => h.textContent);
+      expect(names).toEqual(['Heron', 'alex (1)', 'ALEX (2)', 'Team']);
+    });
+  });
 });

@@ -5,9 +5,16 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { createQueryClient } from '../queryClient';
 
-/** Renders routes in a memory router with the app's providers (retries off for speed). */
-export function renderRoutes(routes: RouteObject[], initialEntries: string[]) {
-  const queryClient = createQueryClient({ retry: false });
+/**
+ * Renders routes in a memory router with the app's providers.
+ * Retries are off for speed; a test of the retry behaviour passes its own options (for example short waits).
+ */
+export function renderRoutes(
+  routes: RouteObject[],
+  initialEntries: string[],
+  queryOptions: Parameters<typeof createQueryClient>[0] = { retry: false },
+) {
+  const queryClient = createQueryClient(queryOptions);
   const router = createMemoryRouter(routes, { initialEntries });
   const utils = render(
     <ThemeProvider>

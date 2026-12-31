@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -89,8 +89,89 @@ describe('Start form', () => {
     renderRoutes(routes, ['/start']);
     await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
     await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/server is not reachable or is still waking up/i);
     expect(getSession()).toBeNull();
+  });
+
+  describe('when the server is unreachable or waking up (502, 503, 504)', () => {
+    function failSessions(status: number) {
+      let calls = 0;
+      server.use(
+        http.post(`${base}/sessions`, () => {
+          calls++;
+          return HttpResponse.json({ code: 'unavailable', message: 'x' }, { status });
+        }),
+      );
+      return () => calls;
+    }
+
+    it.each([502, 503, 504])('a %i says the server is not reachable, not "Something went wrong" (failure case)', async (status) => {
+      failSessions(status);
+      renderRoutes(routes, ['/start']);
+      await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+      await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+      const alert = await screen.findByTestId('start-error');
+      expect(alert).toHaveTextContent('The server is not reachable or is still waking up.');
+      expect(alert).not.toHaveTextContent(/something went wrong/i);
+      expect(getSession()).toBeNull();
+    });
+
+    it('keeps the nickname and team code filled in and offers Try again (failure case)', async () => {
+      failSessions(503);
+      renderRoutes(routes, ['/start']);
+      await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+      await userEvent.type(screen.getByLabelText(/Team code/), 'fire1');
+      await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+      const alert = await screen.findByTestId('start-error');
+      expect(screen.getByLabelText('Nickname')).toHaveValue('Heron');
+      expect(screen.getByLabelText(/Team code/)).toHaveValue('FIRE1');
+      expect(within(alert).getByRole('button', { name: 'Try again' })).toBeEnabled();
+    });
+
+    it('never tries again by itself: one request until the button is pressed', async () => {
+      const calls = failSessions(503);
+      renderRoutes(routes, ['/start']);
+      await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+      await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+      await screen.findByTestId('start-error');
+      await new Promise((r) => setTimeout(r, 400));
+      expect(calls()).toBe(1);
+    });
+
+    it('Try again sends the same nickname and team code once more, and then goes to the review page', async () => {
+      const bodies: unknown[] = [];
+      let up = false;
+      server.use(
+        http.post(`${base}/sessions`, async ({ request }) => {
+          bodies.push(await request.json());
+          if (!up) return HttpResponse.json({ code: 'unavailable', message: 'x' }, { status: 503 });
+          return HttpResponse.json({ session_id: 'sess-7', token: 't', round: 1, total: 10 }, { status: 201 });
+        }),
+      );
+      renderRoutes(routes, ['/start']);
+      await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+      await userEvent.type(screen.getByLabelText(/Team code/), 'fire1');
+      await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+      await screen.findByTestId('start-error');
+      up = true;
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('review page')).toBeInTheDocument();
+      expect(bodies).toEqual([
+        { nickname: 'Heron', team_code: 'FIRE1' },
+        { nickname: 'Heron', team_code: 'FIRE1' },
+      ]);
+      expect(getSession()).toMatchObject({ sessionId: 'sess-7', nickname: 'Heron', teamCode: 'FIRE1' });
+    });
+
+    it('a 500 is still "Something went wrong", not "waking up" (failure case)', async () => {
+      failSessions(500);
+      renderRoutes(routes, ['/start']);
+      await userEvent.type(screen.getByLabelText('Nickname'), 'Heron');
+      await userEvent.click(screen.getByRole('button', { name: 'Start Round 1' }));
+      const alert = await screen.findByTestId('start-error');
+      expect(alert).toHaveTextContent(/something went wrong/i);
+      expect(alert).not.toHaveTextContent(/waking up/i);
+    });
   });
 
   it('only creates one session when the button is pressed twice quickly', async () => {

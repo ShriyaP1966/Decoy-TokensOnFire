@@ -1,5 +1,6 @@
-import type { BestPair, ErrorType, Pairs, Reviewer } from '../../api/types';
+import type { BestPair, ErrorType, Pairs } from '../../api/types';
 import { ERROR_TYPES } from '../../api/types';
+import { displayNames } from '../../lib/reviewerNames';
 
 export type Coverage = Record<ErrorType, boolean>;
 
@@ -22,8 +23,8 @@ export interface PairSummary {
   uncovered: ErrorType[];
 }
 
-function nameOf(reviewers: readonly Reviewer[], id: string, fallback: string): string {
-  return reviewers.find((r) => r.reviewer_id === id)?.nickname ?? fallback;
+function nameOf(names: Map<string, string>, id: string, fallback: string): string {
+  return names.get(id) ?? fallback;
 }
 
 /** Turns the API's by_type coverage into everything the pairing screen shows. */
@@ -49,9 +50,10 @@ export function summarisePair(pairs: Pairs, best: BestPair): PairSummary {
     else uncovered.push(type);
   }
 
+  const names = displayNames(pairs.reviewers);
   return {
-    nameA: nameOf(pairs.reviewers, best.a, 'Reviewer A'),
-    nameB: nameOf(pairs.reviewers, best.b, 'Reviewer B'),
+    nameA: nameOf(names, best.a, 'Reviewer A'),
+    nameB: nameOf(names, best.b, 'Reviewer B'),
     a,
     b,
     joined,

@@ -171,8 +171,12 @@ describe('review screen', () => {
     expect(screen.getByTestId('review-screen').textContent).toBe(summaryBefore);
   });
 
-  it('does not block the decision when the event upload fails (failure case)', async () => {
-    server.use(http.post(`${base}/sessions/:id/events`, () => HttpResponse.error()));
+  it('does not block the decision when the event upload is broken but the server is not down (failure case)', async () => {
+    // A 500 from the events route alone is not an outage. (When the server is unreachable the decision is held
+    // instead, so its events are not lost: see "review when the server is unreachable or waking up" below.)
+    server.use(
+      http.post(`${base}/sessions/:id/events`, () => HttpResponse.json({ code: 'internal', message: 'x' }, { status: 500 })),
+    );
     const { s } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByRole('heading', { name: 'Claim 2 of 10' });
@@ -229,6 +233,177 @@ describe('review screen', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('review when the server is unreachable or waking up', () => {
+  const unavailable = (status = 503) => HttpResponse.json({ code: 'unavailable', message: 'x' }, { status });
+  const decisionsUrl = `${base}/sessions/:id/decisions`;
+  const eventsUrl = `${base}/sessions/:id/events`;
+  const nextUrl = `${base}/sessions/:id/next`;
+
+  type DecisionBody = { item_id: string; decision: string; flagged_field?: string; duration_ms: number };
+
+  /** Fails decisions until `state.up`, then lets the normal mock server answer. Records every body sent. */
+  function flakyDecisions(status = 503) {
+    const state = { up: false, bodies: [] as DecisionBody[] };
+    server.use(
+      http.post(decisionsUrl, async ({ request }) => {
+        state.bodies.push((await request.clone().json()) as DecisionBody);
+        return state.up ? undefined : unavailable(status);
+      }),
+    );
+    return state;
+  }
+
+  it.each([502, 503, 504])(
+    'a %i on a decision says the server is not reachable, keeps the claim on screen and offers Try again (failure case)',
+    async (status) => {
+      flakyDecisions(status);
+      await setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      const alert = await screen.findByTestId('decision-error');
+      expect(alert).toHaveTextContent('The server is not reachable or is still waking up.');
+      expect(alert).toHaveTextContent('Your decision was not saved yet.');
+      expect(alert).not.toHaveTextContent(/something went wrong/i);
+      expect(within(alert).getByRole('button', { name: 'Try again' })).toBeEnabled();
+      expect(screen.getByRole('heading', { name: 'Claim 1 of 10' })).toBeInTheDocument();
+    },
+  );
+
+  it('Try again sends the very same decision, and it is saved exactly once', async () => {
+    const decisions = flakyDecisions();
+    const { s } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByTestId('decision-error');
+    expect(Object.keys(getSessionById(s.session_id).decisions)).toHaveLength(0);
+    decisions.up = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    expect(screen.queryByTestId('decision-error')).not.toBeInTheDocument();
+    expect(Object.keys(getSessionById(s.session_id).decisions)).toHaveLength(1);
+    expect(decisions.bodies).toHaveLength(2);
+    expect(decisions.bodies[1]).toEqual(decisions.bodies[0]); // same claim, same answer, same time taken
+  });
+
+  it('Try again after a flag sends the same flag and the same section, not an approval', async () => {
+    const decisions = flakyDecisions();
+    const { s } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Flag a problem' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Dates' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm flag' }));
+    await screen.findByTestId('decision-error');
+    decisions.up = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    expect(decisions.bodies.map((b) => [b.decision, b.flagged_field])).toEqual([
+      ['flag', 'dates'],
+      ['flag', 'dates'],
+    ]);
+    expect(Object.values(getSessionById(s.session_id).decisions)[0]).toMatchObject({ decision: 'flag', flaggedField: 'dates' });
+  });
+
+  it('never double-submits while Try again is on its way', async () => {
+    const decisions = flakyDecisions();
+    await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByTestId('decision-error');
+    decisions.up = true;
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    expect(decisions.bodies).toHaveLength(2); // the failed try + one more, not two more
+  });
+
+  it('records decision_made once, however many times the decision is tried', async () => {
+    const batches = captureEvents();
+    const decisions = flakyDecisions();
+    await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByTestId('decision-error');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' })); // fails again
+    await waitFor(() => expect(decisions.bodies).toHaveLength(2));
+    await screen.findByTestId('decision-error');
+    decisions.up = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    const events = await firstClaimEvents(batches);
+    expect(events.filter((e) => e.type === 'decision_made')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'item_shown')).toHaveLength(1);
+  });
+
+  it('holds the decision while its events cannot reach the server, then sends events first and the decision once (failure case)', async () => {
+    const eventBatches: { ok: boolean; types: string[] }[] = [];
+    let eventsUp = false;
+    let decisionCalls = 0;
+    server.use(
+      http.post(eventsUrl, async ({ request }) => {
+        const body = (await request.clone().json()) as { events: { type: string }[] };
+        eventBatches.push({ ok: eventsUp, types: body.events.map((e) => e.type) });
+        return eventsUp ? undefined : unavailable(503);
+      }),
+      http.post(decisionsUrl, () => {
+        decisionCalls++;
+        return undefined;
+      }),
+    );
+    const { s } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    const alert = await screen.findByTestId('decision-error');
+    expect(alert).toHaveTextContent('The server is not reachable or is still waking up.');
+    expect(decisionCalls).toBe(0); // the events could not be saved, so the decision waits: nothing is lost
+    expect(screen.getByRole('heading', { name: 'Claim 1 of 10' })).toBeInTheDocument();
+
+    eventsUp = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    expect(decisionCalls).toBe(1);
+    expect(Object.keys(getSessionById(s.session_id).decisions)).toHaveLength(1);
+    const delivered = eventBatches.filter((b) => b.ok).flatMap((b) => b.types);
+    expect(delivered).toEqual(['item_shown', 'decision_made']); // each exactly once, decision_made last
+  });
+
+  it('shows "Waking up the server" and waits while the next claim cannot be loaded, then shows it', async () => {
+    const s = await startTestSession('Heron');
+    let calls = 0;
+    server.use(
+      http.get(nextUrl, () => {
+        calls++;
+        return calls <= 2 ? unavailable(503) : undefined;
+      }),
+    );
+    renderRoutes(routes, [`/review/${s.session_id}`], { retryDelay: () => 80 });
+    const waking = await screen.findByTestId('waking-up');
+    expect(waking).toHaveTextContent('Waking up the server');
+    expect(waking).toHaveTextContent('This can take up to a minute.');
+    await screen.findByTestId('review-screen');
+    expect(screen.getByRole('heading', { name: 'Claim 1 of 10' })).toBeInTheDocument();
+    expect(calls).toBe(3);
+  });
+
+  it('a decision that was saved is never lost or sent again when the next claim is slow to load', async () => {
+    const s = await startTestSession('Heron');
+    const decisions = { calls: 0 };
+    let failNext = false;
+    let nextCalls = 0;
+    server.use(
+      http.post(decisionsUrl, () => {
+        decisions.calls++;
+        return undefined;
+      }),
+      http.get(nextUrl, () => {
+        if (!failNext) return undefined;
+        nextCalls++;
+        return nextCalls <= 2 ? unavailable(504) : undefined;
+      }),
+    );
+    renderRoutes(routes, [`/review/${s.session_id}`], { retryDelay: () => 80 });
+    await screen.findByTestId('review-screen');
+    failNext = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByTestId('waking-up')).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Claim 2 of 10' });
+    expect(decisions.calls).toBe(1);
+    expect(Object.keys(getSessionById(s.session_id).decisions)).toHaveLength(1);
   });
 });
 

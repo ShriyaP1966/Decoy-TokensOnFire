@@ -1,11 +1,11 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server } from '../mocks/server';
 import { saveSession } from '../session/sessionStore';
 import { api } from './endpoints';
-import { ApiError, LeakGuardError, NetworkError } from './errors';
+import { ApiError, isServerUnavailable, LeakGuardError, NetworkError } from './errors';
 import { containsForbiddenKey } from './client';
-import { shouldRetry } from '../queryClient';
+import { retryDelay, shouldRetry, WAKE_BUDGET_MS, wakeRetryLimit } from '../queryClient';
 
 const base = 'http://api.test/api/v1';
 
@@ -98,13 +98,70 @@ describe('leak guard (planted answers must never reach the browser during a roun
   });
 });
 
+describe('server unavailable (502, 503, 504, no answer)', () => {
+  it('is true for a network failure and for 502, 503 and 504', () => {
+    expect(isServerUnavailable(new NetworkError())).toBe(true);
+    for (const status of [502, 503, 504]) expect(isServerUnavailable(new ApiError(status, 'x', 'x'))).toBe(true);
+  });
+
+  it('is false for a 500, for client errors and for anything else (failure case)', () => {
+    for (const status of [400, 401, 404, 409, 422, 429, 500, 501]) {
+      expect(isServerUnavailable(new ApiError(status, 'x', 'x'))).toBe(false);
+    }
+    expect(isServerUnavailable(new LeakGuardError())).toBe(false);
+    expect(isServerUnavailable(new Error('boom'))).toBe(false);
+    expect(isServerUnavailable(undefined)).toBe(false);
+  });
+});
+
 describe('retry policy', () => {
-  it('retries network faults and server errors but not client errors', () => {
-    expect(shouldRetry(0, new NetworkError())).toBe(true);
-    expect(shouldRetry(0, new ApiError(503, 'x', 'x'))).toBe(true);
-    expect(shouldRetry(2, new NetworkError())).toBe(false);
+  it('waits 1 s, 2 s, then 4 s between tries', () => {
+    expect([0, 1, 2, 3, 10].map(retryDelay)).toEqual([1000, 2000, 4000, 4000, 4000]);
+  });
+
+  it('keeps trying for about a minute (never longer) while the server is unreachable or waking up', () => {
+    const limit = wakeRetryLimit();
+    let waited = 0;
+    for (let n = 0; n < limit; n++) waited += retryDelay(n);
+    expect(WAKE_BUDGET_MS).toBe(60_000);
+    expect(waited).toBeLessThanOrEqual(WAKE_BUDGET_MS);
+    expect(waited).toBeGreaterThan(WAKE_BUDGET_MS - 4000); // the next wait would not have fit
+  });
+
+  it.each([502, 503, 504])('retries a %i until the minute is used up, then gives up', (status) => {
+    const error = new ApiError(status, 'x', 'x');
+    const limit = wakeRetryLimit();
+    expect(shouldRetry(0, error)).toBe(true);
+    expect(shouldRetry(limit - 1, error)).toBe(true);
+    expect(shouldRetry(limit, error)).toBe(false);
+  });
+
+  it('retries a network failure the same way', () => {
+    const limit = wakeRetryLimit();
+    expect(shouldRetry(5, new NetworkError())).toBe(true);
+    expect(shouldRetry(limit, new NetworkError())).toBe(false);
+  });
+
+  it('does not wait a minute for a server that cannot wake up because the browser is offline', () => {
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      expect(shouldRetry(0, new NetworkError())).toBe(true);
+      expect(shouldRetry(2, new NetworkError())).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('tries another server fault, such as a 500, only twice (failure case)', () => {
+    expect(shouldRetry(0, new ApiError(500, 'x', 'x'))).toBe(true);
+    expect(shouldRetry(1, new ApiError(500, 'x', 'x'))).toBe(true);
+    expect(shouldRetry(2, new ApiError(500, 'x', 'x'))).toBe(false);
+  });
+
+  it('never retries a clear "no" (4xx) or a response that leaked planted info (failure case)', () => {
     expect(shouldRetry(0, new ApiError(409, 'x', 'x'))).toBe(false);
     expect(shouldRetry(0, new ApiError(404, 'x', 'x'))).toBe(false);
+    expect(shouldRetry(0, new ApiError(429, 'x', 'x'))).toBe(false);
     expect(shouldRetry(0, new LeakGuardError())).toBe(false);
   });
 });

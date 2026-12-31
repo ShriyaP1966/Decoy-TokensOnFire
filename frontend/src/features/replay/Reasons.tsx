@@ -64,12 +64,18 @@ export function Reasons({ replay }: { replay: Replay }) {
       {/* 0 is a real probability. Only null hides it (never a truthy check). */}
       {p !== null && (
         <p className="reasons__estimate" data-testid="miss-probability">
-          Model estimate of how likely a reviewer like this was to miss it: <strong>{Math.round(p * 100)}%</strong>{' '}
+          {sample
+            ? 'Stand-in estimate (not from a trained model) of how likely a reviewer like this was to miss it: '
+            : 'Model estimate of how likely a reviewer like this was to miss it: '}
+          <strong>{Math.round(p * 100)}%</strong>{' '}
           {sample && <SampleValues />}
         </p>
       )}
       <p className="muted reasons__note">
-        These are patterns linked with the outcome in a model, not proof of why it happened. Model version: {version}.
+        {sample
+          ? 'These come from a simple stand-in rule, not a trained model, and are not proof of why it happened.'
+          : 'These are patterns linked with the outcome in a model, not proof of why it happened.'}{' '}
+        Model version: {version}.
       </p>
     </section>
   );

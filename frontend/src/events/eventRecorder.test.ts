@@ -44,6 +44,7 @@ describe('EventRecorder', () => {
     const storage = memoryStorage();
     const first = new EventRecorder('item-1', { send: async () => undefined, now, storage });
     first.start();
+    await first.flush(); // item_shown reaches the server before the refresh
     first.stop();
     clock += 5000; // refresh
     const sent: ReviewEvent[][] = [];
@@ -153,5 +154,181 @@ describe('EventRecorder', () => {
     await vi.advanceTimersByTimeAsync(3100);
     r.stop();
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('EventRecorder: nothing is lost and nothing is saved twice', () => {
+  let clock = 1_000_000;
+  const now = () => clock;
+  beforeEach(() => {
+    clock = 1_000_000;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const down = async () => {
+    throw new ApiError(503, 'x', 'x');
+  };
+
+  it('keeps events the server never confirmed through a refresh, and sends them afterwards', async () => {
+    const storage = memoryStorage();
+    const first = new EventRecorder('item-1', { send: down, now, storage });
+    first.start();
+    clock += 700;
+    first.record('bill_opened');
+    await first.flush(); // the server is down
+    first.stop();
+    clock += 4000; // refresh while the server is still down
+
+    const sent: ReviewEvent[][] = [];
+    const second = new EventRecorder('item-1', { send: async (e) => void sent.push(e), now, storage });
+    second.start(); // item_shown is NOT recorded a second time
+    clock += 100;
+    second.record('section_opened', 'dates');
+    await second.flush();
+    expect(sent).toEqual([
+      [
+        { type: 'item_shown', t_ms: 0 },
+        { type: 'bill_opened', t_ms: 700 },
+        { type: 'section_opened', t_ms: 4800, target: 'dates' },
+      ],
+    ]);
+  });
+
+  it('keeps a batch that is on its way until the server confirms it, and sends it again with the same times', async () => {
+    const storage = memoryStorage();
+    const first = new EventRecorder('item-1', { send: () => new Promise(() => undefined), now, storage });
+    first.start();
+    clock += 300;
+    first.record('bill_opened');
+    void first.flush(); // never answers: the page is refreshed while the batch is in flight
+    await vi.advanceTimersByTimeAsync(10);
+
+    const sent: ReviewEvent[][] = [];
+    const second = new EventRecorder('item-1', { send: async (e) => void sent.push(e), now, storage });
+    await second.flush();
+    // Exactly the same events with exactly the same times: the server ignores any it already has.
+    expect(sent).toEqual([
+      [
+        { type: 'item_shown', t_ms: 0 },
+        { type: 'bill_opened', t_ms: 300 },
+      ],
+    ]);
+  });
+
+  it('removes saved events once the server has confirmed them', async () => {
+    const storage = memoryStorage();
+    const r = new EventRecorder('item-1', { send: async () => undefined, now, storage });
+    r.start();
+    expect(storage.getItem('decoy.events.item-1')).not.toBeNull();
+    await r.flush();
+    expect(storage.getItem('decoy.events.item-1')).toBeNull();
+  });
+
+  it('records decision_made once, at a fixed time, however many times the decision is tried', async () => {
+    const sent: ReviewEvent[][] = [];
+    let fail = true;
+    const r = new EventRecorder('item-1', {
+      send: async (e) => {
+        if (fail) throw new ApiError(502, 'x', 'x');
+        sent.push(e);
+      },
+      now,
+    });
+    clock += 2000;
+    const first = r.recordDecisionMade();
+    await r.flush(); // fails
+    clock += 9000; // the reader waits, then presses "Try again"
+    const second = r.recordDecisionMade();
+    expect(second).toBe(first);
+    expect(r.pending()).toBe(1); // still one decision_made, not two
+    fail = false;
+    await r.flush();
+    expect(sent.flat().filter((e) => e.type === 'decision_made')).toEqual([{ type: 'decision_made', t_ms: 2000 }]);
+  });
+
+  it('does not send decision_made again once the server has it', async () => {
+    const send = vi.fn(async () => undefined);
+    const r = new EventRecorder('item-1', { send, now });
+    r.recordDecisionMade();
+    await r.flush();
+    r.recordDecisionMade(); // "Try again" after the decision itself failed
+    await r.flush();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a refresh, "Try again" reuses the first decision_made time instead of making a new one', async () => {
+    const storage = memoryStorage();
+    const first = new EventRecorder('item-1', { send: down, now, storage });
+    first.start();
+    clock += 1500;
+    const t = first.recordDecisionMade();
+    await first.flush();
+    first.stop();
+    clock += 30_000; // refresh much later
+
+    const sent: ReviewEvent[][] = [];
+    const second = new EventRecorder('item-1', { send: async (e) => void sent.push(e), now, storage });
+    second.start();
+    expect(second.recordDecisionMade()).toBe(t);
+    await second.flush();
+    expect(sent.flat().filter((e) => e.type === 'decision_made')).toEqual([{ type: 'decision_made', t_ms: 1500 }]);
+  });
+
+  it('forget() removes everything saved for the claim and stops saving', async () => {
+    const storage = memoryStorage();
+    const r = new EventRecorder('item-1', { send: down, now, storage });
+    r.start();
+    r.recordDecisionMade();
+    r.forget();
+    r.record('bill_opened');
+    for (const key of ['decoy.item.item-1', 'decoy.events.item-1', 'decoy.decided.item-1']) {
+      expect(storage.getItem(key)).toBeNull();
+    }
+  });
+
+  it('ignores saved events that do not look right instead of sending them (failure case)', async () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decoy.events.item-1',
+      JSON.stringify([{ type: 'hack', t_ms: 1 }, { type: 'bill_opened' }, null, 'x', { type: 'bill_opened', t_ms: 40 }]),
+    );
+    const sent: ReviewEvent[][] = [];
+    const r = new EventRecorder('item-1', { send: async (e) => void sent.push(e), now, storage });
+    await r.flush();
+    expect(sent).toEqual([[{ type: 'bill_opened', t_ms: 40 }]]);
+    storage.setItem('decoy.events.item-2', '{not json');
+    expect(() => new EventRecorder('item-2', { send: async () => undefined, now, storage })).not.toThrow();
+  });
+
+  it('knows when events are waiting because the server is unreachable, and not for other failures', async () => {
+    const r = new EventRecorder('item-1', { send: down, now });
+    r.record('bill_opened');
+    await r.flush();
+    expect(r.blockedByOutage()).toBe(true);
+
+    const network = new EventRecorder('item-2', { send: async () => Promise.reject(new NetworkError()), now });
+    network.record('bill_opened');
+    await network.flush();
+    expect(network.blockedByOutage()).toBe(true);
+
+    const broken = new EventRecorder('item-3', { send: async () => Promise.reject(new ApiError(500, 'x', 'x')), now });
+    broken.record('bill_opened');
+    await broken.flush();
+    expect(broken.pending()).toBe(1); // still kept for a retry
+    expect(broken.blockedByOutage()).toBe(false); // but a 500 is not an outage
+
+    let fail = true;
+    const recovering = new EventRecorder('item-4', {
+      send: async () => {
+        if (fail) throw new NetworkError();
+      },
+      now,
+    });
+    recovering.record('bill_opened');
+    await recovering.flush();
+    fail = false;
+    await recovering.flush();
+    expect(recovering.blockedByOutage()).toBe(false);
   });
 });

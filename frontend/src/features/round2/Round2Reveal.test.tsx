@@ -28,6 +28,33 @@ describe('Round 2 reveal', () => {
     ]);
   });
 
+  describe('when the backend only has its stand-in ("stub") model', () => {
+    const stub = { ...round2, model_version: 'stub' };
+
+    it('never says it learned anything, and says the picks come from a stand-in rule', () => {
+      renderPage(<Round2Reveal results={stub} />, '/');
+      expect(screen.queryByText(/learned/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Here is where I aimed Round 2.' })).toBeInTheDocument();
+      expect(screen.getByTestId('stand-in-note')).toHaveTextContent(/stand-in rule, not a trained model/i);
+      expect(screen.getByTestId('stand-in-note')).toHaveTextContent('Sample values');
+      // The targeted types and counts are still shown exactly.
+      const items = within(screen.getByTestId('targeted-list')).getAllByRole('listitem');
+      expect(items).toHaveLength(3);
+    });
+
+    it('does not claim a blind spot was found when nothing was targeted (failure case)', () => {
+      renderPage(<Round2Reveal results={{ ...stub, targeted_types: [] }} />, '/');
+      expect(screen.queryByText(/learned/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/stand-in rule did not pick/i)).toBeInTheDocument();
+    });
+
+    it('a real model version still gets the "learned" wording (no stand-in note)', () => {
+      renderPage(<Round2Reveal results={{ ...round2, model_version: 'mock-v1' }} />, '/');
+      expect(screen.getByRole('heading', { name: 'I learned your blind spot.' })).toBeInTheDocument();
+      expect(screen.queryByTestId('stand-in-note')).not.toBeInTheDocument();
+    });
+  });
+
   it('turns the bird to face the reader (side view first, then front)', async () => {
     renderPage(<Round2Reveal results={round2} />, '/');
     const section = screen.getByTestId('round2-reveal');

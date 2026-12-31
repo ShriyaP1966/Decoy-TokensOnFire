@@ -155,6 +155,27 @@ describe('homepage challenge', () => {
     expect(await screen.findByTestId('challenge-result')).toHaveTextContent(/correct/i);
   });
 
+  it('says the server is not reachable when saving the answer gets a 503, and the retry sends it again (failure case)', async () => {
+    let up = false;
+    let calls = 0;
+    server.use(
+      http.post(`${base}/challenge/answer`, () => {
+        calls++;
+        return up ? HttpResponse.json({ correct: true, planted: null }) : HttpResponse.json({ code: 'x', message: 'x' }, { status: 503 });
+      }),
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The server is not reachable or is still waking up.');
+    expect(alert).not.toHaveTextContent(/something went wrong/i);
+    up = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('challenge-result')).toHaveTextContent(/correct/i);
+    expect(calls).toBe(2);
+  });
+
   it('shows an error with a retry button when the challenge cannot be loaded (failure case)', async () => {
     server.use(http.get(`${base}/challenge`, () => HttpResponse.json({ code: 'x', message: 'x' }, { status: 500 })));
     renderHome();

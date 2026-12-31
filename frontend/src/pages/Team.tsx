@@ -10,6 +10,7 @@ import { Shield } from '../features/pairing/Shield';
 import { coverageFromTypes, listWords, summarisePair } from '../features/pairing/pairingModel';
 import { ERROR_TYPE_LABEL, formatRate } from '../lib/format';
 import { teamInsight, type TeamInsight } from '../lib/insights';
+import { displayNames } from '../lib/reviewerNames';
 import { TEAM_CODE_PATTERN } from '../lib/validation';
 
 const label = (types: readonly (typeof ERROR_TYPES)[number][]) => listWords(types.map((t) => ERROR_TYPE_LABEL[t]));
@@ -78,6 +79,7 @@ function GapHeadline({ insight }: { insight: TeamInsight }) {
 }
 
 function Grid({ pairs, insight }: { pairs: Pairs; insight: TeamInsight }) {
+  const names = displayNames(pairs.reviewers);
   return (
     <section className="card coverage" aria-labelledby="who-title">
       <h2 className="h2 card__title" id="who-title">
@@ -98,7 +100,7 @@ function Grid({ pairs, insight }: { pairs: Pairs; insight: TeamInsight }) {
           {pairs.reviewers.map((r) => (
             <tr key={r.reviewer_id}>
               <th scope="row" data-label="Reviewer">
-                {r.nickname}
+                {names.get(r.reviewer_id) ?? r.nickname}
               </th>
               {ERROR_TYPES.map((t) => {
                 const caught = r.caught_types.includes(t);
