@@ -1,4 +1,4 @@
-"""Adaptive error selection using seeded Thompson sampling."""
+﻿"""Adaptive error selection using seeded Thompson sampling."""
 
 import random
 from typing import Any, TypedDict
@@ -85,3 +85,6 @@ def choose_next(
         difficulty = min(3, difficulty + 1)
 
     return selected_type, difficulty
+
+
+

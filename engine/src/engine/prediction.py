@@ -1,15 +1,12 @@
-"""Reviewer miss prediction and model explanations for Decoy."""
-
+﻿"""Reviewer miss prediction and model explanations for Decoy."""
 from __future__ import annotations
 
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
-import numpy as np
-import shap
-from sklearn.feature_extraction import DictVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import brier_score_loss, log_loss
-from sklearn.model_selection import GroupKFold
+if TYPE_CHECKING:
+    import numpy as np
+    from sklearn.feature_extraction import DictVectorizer
+    from sklearn.linear_model import LogisticRegression
 
 
 class _Reason(TypedDict):
@@ -40,7 +37,7 @@ _LABELS = {
         0: "Bill not opened",
         1: "Bill opened",
     },
-    "correct_section_opened": {
+    "target_section_opened": {
         0: "Correct section not opened",
         1: "Correct section opened",
     },
@@ -49,7 +46,8 @@ _LABELS = {
 _model_state: dict[str, Any] | None = None
 
 
-def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:
+def _prepare_row(row: dict[str, Any]) -> tuple[dict[str, Any], int]:    
+    import numpy as np
     """Validate and convert one export row into model input."""
 
     if not isinstance(row, dict):
@@ -121,6 +119,7 @@ def _usable_rows(
     rows: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], np.ndarray, list[str]]:
     """Prepare rows, excluding wrong_reason outcomes."""
+    import numpy as np
 
     if not isinstance(rows, list):
         raise ValueError("rows must be a list.")
@@ -155,7 +154,8 @@ def _fit_pipeline(
     inputs: list[dict[str, Any]],
     targets: np.ndarray,
 ) -> tuple[DictVectorizer, LogisticRegression, np.ndarray]:
-    """Fit vectorizer and logistic regression."""
+    from sklearn.feature_extraction import DictVectorizer
+    from sklearn.linear_model import LogisticRegression
 
     vectorizer = DictVectorizer(sparse=True)
     matrix = vectorizer.fit_transform(inputs)
@@ -172,6 +172,7 @@ def _fit_pipeline(
 
 def train_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Train the miss-prediction model from exported review rows."""
+    import numpy as np
 
     global _model_state
 
@@ -217,6 +218,9 @@ def evaluate_model(rows: list[dict[str, Any]]) -> dict[str, Any]:
     Uses GroupKFold so the same reviewer does not appear in both
     training and validation portions of a fold.
     """
+    import numpy as np
+    from sklearn.metrics import brier_score_loss, log_loss
+    from sklearn.model_selection import GroupKFold
 
     inputs, targets, groups = _usable_rows(rows)
 
@@ -290,7 +294,7 @@ def _reason_label(feature_name: str, value: float) -> str:
                 return "Slower than your usual time"
             return "Usual review time"
 
-        if name == "consecutive_approvals":
+        if name == "approvals_streak":
             return "Several approvals in a row" if value > 0 else "No recent approval streak"
 
         if name == "position":
@@ -316,6 +320,7 @@ def explain(features: dict[str, Any]) -> dict[str, Any]:
     Input must contain error_type, difficulty, and the same behavioural
     feature keys used during training.
     """
+    import numpy as np
 
     if _model_state is None:
         raise RuntimeError("Train the model before calling explain().")
@@ -385,7 +390,8 @@ def validate_shap(
     sample_features: dict[str, Any],
 ) -> dict[str, float]:
     """Compare coefficient-based contributions with SHAP contributions."""
-
+    import numpy as np
+    import shap
     if _model_state is None:
         raise RuntimeError("Train the model before validating SHAP.")
 
@@ -432,3 +438,6 @@ def validate_shap(
         "max_absolute_difference": float(np.max(difference)),
         "mean_absolute_difference": float(np.mean(difference)),
     }
+
+
+

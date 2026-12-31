@@ -1,7 +1,8 @@
-import copy
+﻿import copy
 from typing import Any, cast
 
 import pytest
+
 from engine.checking import check
 from engine.planting import _make_summary
 
@@ -138,3 +139,6 @@ def test_invalid_claim_is_rejected(
 
     with pytest.raises(ValueError):
         check(invalid_claim, summary)
+
+
+

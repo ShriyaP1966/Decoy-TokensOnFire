@@ -1,5 +1,6 @@
+﻿import pytest
+
 import engine.adaptive as adaptive
-import pytest
 
 
 @pytest.mark.parametrize("error_type", adaptive.ERROR_TYPES)
@@ -154,3 +155,6 @@ def test_negative_count_is_rejected() -> None:
 
     with pytest.raises(ValueError):
         adaptive.choose_next(stats, 42)
+
+
+

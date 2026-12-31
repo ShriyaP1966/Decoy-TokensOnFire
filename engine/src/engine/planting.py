@@ -172,24 +172,31 @@ def _replace_total(text: str, old: int, new: int) -> str:
 
 
 def _remove_exclusion(text: str, exclusion: str) -> str:
-    match = re.search(re.escape(exclusion), text, re.IGNORECASE)
-    if match is None:
-        raise ValueError(f"Exclusion not found: {exclusion}")
+    start = text.find(exclusion)
 
-    start, end = match.span()
+    if start == -1:
+        raise ValueError("Exclusion not found in summary")
 
-    if start > 0 and text[start - 1] == ",":
-        start -= 1
-        while start > 0 and text[start - 1].isspace():
-            start -= 1
-    elif end < len(text) and text[end] == ",":
+    end = start + len(exclusion)
+
+    # Prefer removing the separator after the exclusion.
+    if end < len(text) and text[end] in ",;":
         end += 1
         while end < len(text) and text[end].isspace():
             end += 1
+        result = text[:start] + text[end:]
+    else:
+        # Otherwise remove the separator before it.
+        separator_start = start
+        while separator_start > 0 and text[separator_start - 1].isspace():
+            separator_start -= 1
 
-    result = text[:start] + text[end:]
-    return result.strip() or "No exclusions listed"
+        if separator_start > 0 and text[separator_start - 1] in ",;":
+            separator_start -= 1
 
+        result = text[:separator_start] + text[end:]
+
+    return result.strip()
 
 def plant(
     claim: dict[str, Any],
@@ -296,3 +303,6 @@ def plant(
         "shown_value": shown_value,
     }
     return summary, planted
+
+
+

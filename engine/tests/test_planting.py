@@ -1,4 +1,4 @@
-import copy
+﻿import copy
 from typing import Any
 
 import pytest
@@ -106,3 +106,5 @@ def test_missing_exclusion_cannot_be_planted(claim: dict[str, Any]) -> None:
 
     with pytest.raises(ValueError):
         plant(claim, "missing_exclusion", 1, seed=1)
+
+

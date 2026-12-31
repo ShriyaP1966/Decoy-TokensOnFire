@@ -1,6 +1,7 @@
-from typing import Any
+﻿from typing import Any
 
 import pytest
+
 from engine.prediction import (
     evaluate_model,
     explain,
@@ -172,3 +173,6 @@ def test_training_rejects_invalid_outcome() -> None:
 
     with pytest.raises(ValueError):
         train_model(rows)
+
+
+
