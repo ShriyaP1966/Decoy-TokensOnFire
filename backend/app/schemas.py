@@ -1,8 +1,16 @@
 """Pydantic schemas aligned with contract/openapi.yaml (v0.2.0)."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 Section = Literal["patient", "dates", "amounts", "exclusions"]
 ErrorType = Literal[
@@ -19,6 +27,7 @@ EventType = Literal[
     "decision_made",
 ]
 DecisionKind = Literal["approve", "flag"]
+MAX_INT32 = 2_147_483_647
 Outcome = Literal[
     "caught",
     "missed",
@@ -145,7 +154,10 @@ class SessionRequest(BaseModel):
     @classmethod
     def _trim_nickname(cls, value: object) -> object:
         if isinstance(value, str):
-            return value.strip()
+            trimmed = value.strip()
+            if any(ord(ch) < 32 or ord(ch) == 127 for ch in trimmed):
+                raise ValueError("nickname must not contain control characters.")
+            return trimmed
         return value
 
 
@@ -197,8 +209,15 @@ class ReviewEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: EventType
-    t_ms: int = Field(ge=0)
+    t_ms: int = Field(ge=0, le=MAX_INT32)
     target: Section | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_null_target(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("target") is None:
+            data.pop("target", None)
+        return data
 
 
 class EventBatch(BaseModel):
@@ -225,7 +244,7 @@ class ApproveDecisionRequest(BaseModel):
 
     item_id: str
     decision: Literal["approve"]
-    duration_ms: int = Field(ge=0)
+    duration_ms: int = Field(ge=0, le=MAX_INT32)
 
 
 class FlagDecisionRequest(BaseModel):
@@ -236,7 +255,7 @@ class FlagDecisionRequest(BaseModel):
     item_id: str
     decision: Literal["flag"]
     flagged_field: Section
-    duration_ms: int = Field(ge=0)
+    duration_ms: int = Field(ge=0, le=MAX_INT32)
 
 
 DecisionRequest = Annotated[
@@ -252,3 +271,102 @@ class DecisionRecorded(BaseModel):
 
     recorded: bool
     remaining: int = Field(ge=0)
+
+
+class Rate(BaseModel):
+    """Ratio alongside raw counts; value is null when total is 0."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    count: int = Field(ge=0)
+    total: int = Field(ge=0)
+    value: float | None = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _value_matches_total(self) -> "Rate":
+        if self.total == 0 and self.value is not None:
+            raise ValueError("value must be null when total is 0.")
+        if self.total > 0 and self.value is None:
+            raise ValueError("value must be present when total > 0.")
+        return self
+
+
+class TypeResult(BaseModel):
+    """Per-error-type outcome counts for a completed round."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    error_type: ErrorType
+    planted: int = Field(ge=0)
+    caught: int = Field(ge=0)
+    wrong_reason: int = Field(ge=0)
+    missed: int = Field(ge=0)
+
+
+class ItemResult(BaseModel):
+    """Per-item outcome revealed after a round is complete."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str
+    position: int = Field(ge=1)
+    claim_ref: str
+    decision: DecisionKind
+    flagged_field: Section | None
+    outcome: Outcome
+    planted: Planted | None
+
+
+class Results(BaseModel):
+    """Response payload for GET /api/v1/sessions/{id}/results."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str
+    round: Literal[1, 2]
+    team_code: str | None
+    model_version: str
+    catch_rate: Rate
+    false_alarm_rate: Rate
+    wrong_reason: int = Field(ge=0)
+    missed: int = Field(ge=0)
+    by_type: list[TypeResult]
+    items: list[ItemResult]
+    targeted_types: list[ErrorType]
+
+
+class Reason(BaseModel):
+    """Single model explanation factor (log-odds contribution)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    feature: str
+    label: str
+    contribution: float
+
+
+class Replay(BaseModel):
+    """Response payload for GET /api/v1/sessions/{id}/items/{item_id}/replay."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str
+    bill: Bill
+    summary: Summary
+    events: list[ReviewEvent]
+    decision: DecisionKind
+    flagged_field: Section | None
+    outcome: Outcome
+    planted: Planted | None
+    miss_probability: float | None = Field(ge=0, le=1)
+    reasons: list[Reason]
+    model_version: str
+
+
+class RoundStarted(BaseModel):
+    """Response payload for POST /api/v1/sessions/{id}/round-two."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    round: Literal[2]
+    total: int = Field(ge=1)

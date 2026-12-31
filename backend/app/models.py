@@ -87,6 +87,10 @@ class SessionRecord(Base):
         default=1,
         server_default=text("1"),
     )
+    round_two_targeted_types: Mapped[list[str] | None] = mapped_column(
+        NullableJsonPayload,
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

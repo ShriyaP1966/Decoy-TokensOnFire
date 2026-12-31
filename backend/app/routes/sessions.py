@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,6 +17,7 @@ from app.config import Settings
 from app.db import get_db
 from app.engine_adapter import ALL_ERROR_TYPES, plant
 from app.models import Claim, Decision, Event, SessionItem, SessionRecord
+from app.routes.challenge import get_challenge_claim_id
 from app.schemas import (
     Bill,
     DecisionRecorded,
@@ -109,11 +109,17 @@ def create_session(
     db: Session = Depends(get_db),  # noqa: B008
 ) -> SessionSchema:
     """Create a Round 1 session with 4 planted (one per ErrorType) and 6 genuine claims."""
-    claims = list(
-        db.scalars(select(Claim).order_by(Claim.claim_ref.asc()).limit(ROUND_ONE_TOTAL)).all()
-    )
+    challenge_claim_id = get_challenge_claim_id(db)
+    claim_query = select(Claim).order_by(Claim.claim_ref.asc())
+    if challenge_claim_id is not None:
+        claim_query = claim_query.where(Claim.id != challenge_claim_id)
+    claims = list(db.scalars(claim_query.limit(ROUND_ONE_TOTAL)).all())
     if len(claims) < ROUND_ONE_TOTAL:
         raise _conflict("Not enough claims available to start Round 1")
+
+    claims_with_exclusions = [c for c in claims if bool(c.bill.get("exclusions"))]
+    if not claims_with_exclusions:
+        raise _conflict("No claim with exclusions available to start Round 1")
 
     settings: Settings = request.app.state.settings
     session_id = str(uuid.uuid4())
@@ -138,11 +144,19 @@ def create_session(
     shuffled_claims = list(claims)
     rng.shuffle(shuffled_claims)
 
-    # First 4 shuffled claims receive one planted error per ErrorType; remaining 6 are genuine.
+    # Pick a claim that has exclusions specifically for missing_exclusion.
+    exclusion_claim = rng.choice([c for c in shuffled_claims if bool(c.bill.get("exclusions"))])
+    remaining_claims = [c for c in shuffled_claims if c.id != exclusion_claim.id]
+    other_error_types = [et for et in ALL_ERROR_TYPES if et != "missing_exclusion"]
+
     assignments: list[tuple[Claim, dict[str, Any], dict[str, Any] | None]] = []
-    for idx, claim in enumerate(shuffled_claims):
-        if idx < len(ALL_ERROR_TYPES):
-            error_type = ALL_ERROR_TYPES[idx]
+    claim_input = {**exclusion_claim.bill, "genuine_summary": exclusion_claim.genuine_summary}
+    shown_summary, planted = plant(claim_input, "missing_exclusion", ROUND_ONE_DIFFICULTY, seed)
+    assignments.append((exclusion_claim, shown_summary, planted))
+
+    for idx, claim in enumerate(remaining_claims):
+        if idx < len(other_error_types):
+            error_type = other_error_types[idx]
             claim_input = {**claim.bill, "genuine_summary": claim.genuine_summary}
             shown_summary, planted = plant(
                 claim_input,
@@ -245,11 +259,14 @@ def record_events(
             "target": event_in.target,
         }
         if dialect_name == "postgresql":
-            result = db.execute(pg_insert(Event).values(**values).on_conflict_do_nothing())
+            stmt = pg_insert(Event).values(**values).on_conflict_do_nothing().returning(Event.id)
         else:
-            result = db.execute(sqlite_insert(Event).values(**values).on_conflict_do_nothing())
-        if isinstance(result, CursorResult) and result.rowcount and result.rowcount > 0:
-            inserted += result.rowcount
+            stmt = (
+                sqlite_insert(Event).values(**values).on_conflict_do_nothing().returning(Event.id)
+            )
+        # Use RETURNING rather than rowcount (psycopg returns -1 with ON CONFLICT DO NOTHING).
+        if db.scalar(stmt) is not None:
+            inserted += 1
 
     db.commit()
     return EventsAccepted(accepted=inserted)

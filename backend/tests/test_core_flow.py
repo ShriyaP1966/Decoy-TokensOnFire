@@ -419,3 +419,160 @@ def test_auth_out_of_order_and_discriminated_decision_failures(
         ).status_code
         == 422
     )
+
+
+def test_missing_exclusion_only_planted_on_claim_with_exclusions(tmp_path: Path) -> None:
+    db_file = tmp_path / "exclusions.sqlite3"
+    db_url = f"sqlite:///{db_file}"
+
+    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(cfg, "head")
+
+    settings = Settings(
+        DATABASE_URL=db_url,
+        CORS_ORIGINS=["http://allowed.test"],
+        ADMIN_KEY="test-admin-key",
+        TOKEN_HASH_SECRET="test-token-hash-secret",
+        APP_ENV="development",
+    )
+    app = create_app(settings)
+    rows = load_claims_file(DEV_FIXTURE_PATH)[:11]
+    # Clear exclusions on all Round 1 claims except the very last one (SAMPLE-1011).
+    for row in rows[:-1]:
+        row["bill"]["exclusions"] = []
+        row["genuine_summary"]["exclusions"] = "No exclusions listed"
+    target_ref = rows[-1]["claim_ref"]
+
+    with app.state.session_factory() as db:
+        import_claims(db, rows)
+
+    with TestClient(app) as client:
+        challenge = client.get("/api/v1/challenge")
+        assert challenge.status_code == 200
+        challenge_ref = challenge.json()["bill"]["claim_ref"]
+
+        created = client.post(
+            "/api/v1/sessions",
+            json={"nickname": "Heron", "team_code": None},
+        )
+        assert created.status_code == 201
+        session_id = created.json()["session_id"]
+
+    with app.state.session_factory() as db:
+        items = list(
+            db.scalars(select(SessionItem).where(SessionItem.session_id == session_id)).all()
+        )
+        from app.models import Claim
+
+        claims_by_id = {c.id: c for c in db.scalars(select(Claim)).all()}
+        r1_refs = {claims_by_id[item.claim_id].claim_ref for item in items}
+        assert challenge_ref not in r1_refs
+        missing_excl_items = [
+            item
+            for item in items
+            if item.planted is not None and item.planted["error_type"] == "missing_exclusion"
+        ]
+        assert len(missing_excl_items) == 1
+        chosen_claim = claims_by_id[missing_excl_items[0].claim_id]
+        assert chosen_claim.claim_ref == target_ref
+        assert bool(chosen_claim.bill["exclusions"])
+
+
+def test_session_returns_409_when_no_round_one_claim_has_exclusions(tmp_path: Path) -> None:
+    db_file = tmp_path / "no_exclusions.sqlite3"
+    db_url = f"sqlite:///{db_file}"
+
+    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(cfg, "head")
+
+    settings = Settings(
+        DATABASE_URL=db_url,
+        CORS_ORIGINS=["http://allowed.test"],
+        ADMIN_KEY="test-admin-key",
+        TOKEN_HASH_SECRET="test-token-hash-secret",
+        APP_ENV="development",
+    )
+    app = create_app(settings)
+    rows = load_claims_file(DEV_FIXTURE_PATH)[:11]
+    for row in rows:
+        row["bill"]["exclusions"] = []
+        row["genuine_summary"]["exclusions"] = "No exclusions listed"
+    with app.state.session_factory() as db:
+        import_claims(db, rows)
+
+    with TestClient(app) as client:
+        resp = client.post("/api/v1/sessions", json={"nickname": "Heron", "team_code": None})
+        assert resp.status_code == 409
+        assert resp.json()["code"] == "invalid_round_state"
+
+
+def test_bad_input_control_chars_and_huge_ints_return_422(
+    seeded_app_and_client: tuple[TestClient, object],
+) -> None:
+    client, _ = seeded_app_and_client
+
+    for bad_nickname in ("Heron\x00", "He\nron", "He\tron", "Heron\x7f"):
+        resp = client.post("/api/v1/sessions", json={"nickname": bad_nickname, "team_code": None})
+        assert resp.status_code == 422
+        assert resp.json() == {"code": "validation_failed", "message": "Validation failed"}
+
+    session = SessionSchema.model_validate(
+        client.post("/api/v1/sessions", json={"nickname": "Heron", "team_code": None}).json()
+    )
+    headers = {"X-Session-Token": session.token}
+    current = NextItem.model_validate(
+        client.get(f"/api/v1/sessions/{session.session_id}/next", headers=headers).json()
+    )
+    assert current.item is not None
+    item_id = current.item.item_id
+
+    huge_int = 2_147_483_648
+    bad_event = client.post(
+        f"/api/v1/sessions/{session.session_id}/events",
+        headers=headers,
+        json={"item_id": item_id, "events": [{"type": "item_shown", "t_ms": huge_int}]},
+    )
+    assert bad_event.status_code == 422
+    assert bad_event.json() == {"code": "validation_failed", "message": "Validation failed"}
+
+    bad_decision = client.post(
+        f"/api/v1/sessions/{session.session_id}/decisions",
+        headers=headers,
+        json={"item_id": item_id, "decision": "approve", "duration_ms": huge_int},
+    )
+    assert bad_decision.status_code == 422
+    assert bad_decision.json() == {"code": "validation_failed", "message": "Validation failed"}
+
+    # Mixed new + duplicate events count accurately via RETURNING.
+    first_batch = client.post(
+        f"/api/v1/sessions/{session.session_id}/events",
+        headers=headers,
+        json={
+            "item_id": item_id,
+            "events": [
+                {"type": "item_shown", "t_ms": 0},
+                {"type": "bill_opened", "t_ms": 200},
+                {"type": "item_shown", "t_ms": 0},
+            ],
+        },
+    )
+    assert first_batch.status_code == 202
+    assert first_batch.json() == {"accepted": 2}
+
+    dup_batch = client.post(
+        f"/api/v1/sessions/{session.session_id}/events",
+        headers=headers,
+        json={
+            "item_id": item_id,
+            "events": [
+                {"type": "item_shown", "t_ms": 0},
+                {"type": "bill_opened", "t_ms": 200},
+            ],
+        },
+    )
+    assert dup_batch.status_code == 202
+    assert dup_batch.json() == {"accepted": 0}

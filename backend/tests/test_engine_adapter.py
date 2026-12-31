@@ -23,7 +23,7 @@ from scripts.seed_claims import main as seed_main
 
 def test_dev_claims_fixture_passes_check_and_seeds_idempotently() -> None:
     rows = load_claims_file(DEV_FIXTURE_PATH)
-    assert len(rows) == 10
+    assert len(rows) == 16
 
     for row in rows:
         problems = check(row["bill"], row["genuine_summary"])
@@ -35,10 +35,10 @@ def test_dev_claims_fixture_passes_check_and_seeds_idempotently() -> None:
         session_factory = create_session_factory(engine)
         with session_factory() as db:
             inserted_first, skipped_first = import_claims(db, rows)
-            assert (inserted_first, skipped_first) == (10, 0)
+            assert (inserted_first, skipped_first) == (16, 0)
 
             inserted_second, skipped_second = import_claims(db, rows)
-            assert (inserted_second, skipped_second) == (0, 10)
+            assert (inserted_second, skipped_second) == (0, 16)
     finally:
         engine.dispose()
 
