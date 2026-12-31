@@ -1,5 +1,6 @@
 import type { Replay } from '../../api/types';
-import { isStubModel } from '../../lib/model';
+import { formatEstimate } from '../../lib/format';
+import { isSimulatedModel, isStubModel } from '../../lib/model';
 
 /** Marks numbers and reasons from the stand-in model so they never look like real model output. */
 function SampleValues() {
@@ -69,8 +70,13 @@ export function Reasons({ replay }: { replay: Replay }) {
           {sample
             ? 'Stand-in estimate (not from a trained model) of how likely a reviewer like this was to miss it: '
             : 'Model estimate of how likely a reviewer like this was to miss it: '}
-          <strong>{Math.round(p * 100)}%</strong>{' '}
+          <strong>{formatEstimate(p)}</strong>{' '}
           {sample && <SampleValues />}
+        </p>
+      )}
+      {p !== null && isSimulatedModel(version) && (
+        <p className="muted reasons__note" data-testid="simulated-note">
+          This estimate comes from a model trained on simulated reviewers, not real people.
         </p>
       )}
       <p className="muted reasons__note">

@@ -56,6 +56,15 @@ async function firstClaimEvents(batches: Batches) {
 }
 
 describe('review screen', () => {
+  it('shows the summary dates in long form (the data holds ISO dates), and highlights nothing', async () => {
+    await setup();
+    const dates = screen.getByText('Dates', { selector: 'dt' }).closest('.summary__row') as HTMLElement;
+    expect(dates).toHaveTextContent(/\d{1,2} [A-Z][a-z]+ \d{4} to \d{1,2} [A-Z][a-z]+ \d{4}/);
+    expect(document.querySelector('.summary')?.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(document.querySelectorAll('mark')).toHaveLength(0);
+    expect(screen.queryByText('Planted error')).not.toBeInTheDocument();
+  });
+
   it('shows the AI summary first and keeps the original bill closed', async () => {
     await setup();
     expect(screen.getByRole('heading', { name: 'Claim 1 of 10' })).toBeInTheDocument();

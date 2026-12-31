@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Planted } from '../api/types';
+import { showDates } from './summaryText';
 
 /**
  * What the AI got wrong, in words. Both the replay page and the homepage challenge use this so the sentence is the same everywhere.
@@ -18,7 +19,8 @@ export function PlantedWording({
   /** Bold the values (the replay page does). */
   emphasise?: boolean;
 }) {
-  const value = (v: string): ReactNode => (emphasise ? <strong>{v}</strong> : v);
+  // Dates read in long form here too (display only).
+  const value = (v: string): ReactNode => (emphasise ? <strong>{showDates(v)}</strong> : showDates(v));
   if (planted.error_type === 'missing_exclusion') {
     return (
       <>

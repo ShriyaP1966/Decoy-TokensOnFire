@@ -75,6 +75,33 @@ describe('replay page', () => {
     expect(detail).not.toHaveTextContent('No exclusions listed');
   });
 
+  it('shows the summary dates in long form and still highlights exactly the planted date', async () => {
+    await open({
+      ...REPLAY_MISSED,
+      summary: { ...REPLAY_MISSED.summary, dates: '2026-11-04 to 2026-11-05' },
+      planted: { field: 'dates', error_type: 'wrong_date', difficulty: 2, true_value: '2026-11-03', shown_value: '2026-11-04' },
+    });
+    const root = screen.getByTestId('replay-stage');
+    const summaryPane = root.querySelector('.stage__summary') as HTMLElement;
+    const row = within(summaryPane).getByText('Dates', { selector: '.stage__label' }).closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('4 November 2026 to 5 November 2026');
+    expect(row.querySelector('mark')).toHaveTextContent('4 November 2026');
+    expect(row.querySelectorAll('mark')).toHaveLength(1);
+    expect(summaryPane.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    // The callout above the stage uses the same long form.
+    expect(screen.getByTestId('planted-detail')).toHaveTextContent('The bill says 3 November 2026; the AI wrote 4 November 2026.');
+  });
+
+  it('highlights exactly the planted amount in the summary, with no trailing comma', async () => {
+    await open({
+      ...REPLAY_MISSED,
+      summary: { ...REPLAY_MISSED.summary, amounts: 'Room and nursing: ₹9,000, X-ray and consultation: ₹6,500, Medicines: ₹3,000, Total: ₹81,500' },
+      planted: { field: 'amounts', error_type: 'swapped_digits', difficulty: 1, true_value: '₹18,500', shown_value: '₹81,500' },
+    });
+    const marks = Array.from(screen.getByTestId('replay-stage').querySelectorAll('mark')).map((m) => m.textContent);
+    expect(marks).toEqual(['₹81,500']);
+  });
+
   it('words a missing exclusion as left out, from planted.true_value, not as a swap', async () => {
     await open({
       ...REPLAY_MISSED,
@@ -88,7 +115,7 @@ describe('replay page', () => {
   });
 
   it.each([
-    ['wrong_date', 'dates', 'Wrong date in the dates section. The bill says 2026-01-02; the AI wrote 2026-02-01.', '2026-01-02', '2026-02-01'],
+    ['wrong_date', 'dates', 'Wrong date in the dates section. The bill says 2 January 2026; the AI wrote 1 February 2026.', '2026-01-02', '2026-02-01'],
     ['swapped_digits', 'amounts', 'Swapped digits in the amounts section. The bill says ₹18,500; the AI wrote ₹81,500.', '₹18,500', '₹81,500'],
     ['wrong_patient_detail', 'patient', 'Wrong patient detail in the patient section. The bill says Asha Rao; the AI wrote Asha Rai.', 'Asha Rao', 'Asha Rai'],
   ] as const)('keeps "The bill says …; the AI wrote …" for %s', async (error_type, field, sentence, true_value, shown_value) => {
@@ -262,14 +289,55 @@ describe('replay page', () => {
     expect(screen.getByTestId('miss-probability')).toHaveTextContent('71%');
   });
 
-  it('a miss probability of 0 is a real value and is shown (not treated as missing)', async () => {
+  it('a miss probability of 0 is a real value and is shown (not treated as missing), as "under 1%", never "0%"', async () => {
     await open({ ...REPLAY_MISSED, miss_probability: 0, outcome: 'caught', decision: 'flag', flagged_field: 'exclusions' });
-    expect(screen.getByTestId('miss-probability')).toHaveTextContent('0%');
+    const estimate = screen.getByTestId('miss-probability');
+    expect(estimate).toHaveTextContent('under 1%');
+    expect(estimate.textContent).not.toMatch(/(^|[^\d])0%/);
   });
 
-  it('a miss probability of 1 is shown too', async () => {
+  it('a miss probability of 1 is shown as "over 99%", never "100%"', async () => {
     await open({ ...REPLAY_MISSED, miss_probability: 1 });
-    expect(screen.getByTestId('miss-probability')).toHaveTextContent('100%');
+    const estimate = screen.getByTestId('miss-probability');
+    expect(estimate).toHaveTextContent('over 99%');
+    expect(estimate.textContent).not.toContain('100%');
+  });
+
+  it.each([
+    [0.004, 'under 1%'],
+    [0.996, 'over 99%'],
+    [0.01, '1%'],
+    [0.99, '99%'],
+  ])('a miss probability of %s reads "%s"', async (p, text) => {
+    await open({ ...REPLAY_MISSED, miss_probability: p });
+    expect(screen.getByTestId('miss-probability').querySelector('strong')?.textContent).toBe(text);
+  });
+
+  it('with a model version that starts with "sim": one short line says it was trained on simulated reviewers, not real people', async () => {
+    await open({ ...REPLAY_MISSED, model_version: 'sim-v1' });
+    const note = screen.getByTestId('simulated-note');
+    expect(note).toHaveTextContent('This estimate comes from a model trained on simulated reviewers, not real people.');
+    expect(note.querySelectorAll('p, br, li')).toHaveLength(0);
+    expect(note.textContent!.length).toBeLessThan(100);
+    // It is a real model: no stand-in wording or "Sample values".
+    expect(screen.queryByTestId('sample-values')).not.toBeInTheDocument();
+    expect(screen.getByTestId('miss-probability')).toHaveTextContent(/^Model estimate of how likely/);
+  });
+
+  it.each(['sim', 'simulated-2027'])('the simulated line shows for model version "%s"', async (version) => {
+    await open({ ...REPLAY_MISSED, model_version: version });
+    expect(screen.getByTestId('simulated-note')).toBeInTheDocument();
+  });
+
+  it.each(['stub', 'v1.0', 'mock-v1', 'my-sim-model', 'Sim-v1'])('there is no simulated line for model version "%s" (failure case)', async (version) => {
+    await open({ ...REPLAY_MISSED, model_version: version });
+    expect(screen.queryByTestId('simulated-note')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/simulated reviewers/);
+  });
+
+  it('there is no simulated line when there is no estimate to explain (failure case)', async () => {
+    await open({ ...REPLAY_MISSED, model_version: 'sim-v1', miss_probability: null });
+    expect(screen.queryByTestId('simulated-note')).not.toBeInTheDocument();
   });
 
   it('for a genuine claim (null and []) hides the probability and reasons and says there was no planted error', async () => {

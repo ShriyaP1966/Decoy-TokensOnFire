@@ -7,6 +7,7 @@ import type { DecisionKind, ReviewItem, Section } from '../../api/types';
 import { SECTIONS } from '../../api/types';
 import { useOnline } from '../../lib/hooks';
 import { SECTION_LABEL } from '../../lib/format';
+import { showDates } from '../../lib/summaryText';
 import { SERVER_UNAVAILABLE } from '../../lib/serverStatus';
 import { setRound } from '../../session/sessionStore';
 import { BirdLogo } from '../../components/BirdLogo';
@@ -174,7 +175,7 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
             {SECTIONS.map((s) => (
               <div className="summary__row" key={s}>
                 <dt>{SECTION_LABEL[s]}</dt>
-                <dd>{summary[s]}</dd>
+                <dd>{showDates(summary[s])}</dd>
               </div>
             ))}
             <div className="summary__row summary__row--rec">

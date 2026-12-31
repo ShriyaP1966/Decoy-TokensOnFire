@@ -36,7 +36,8 @@ export function Round2Reveal({ results }: { results: Results }) {
   // A kind of mistake can be picked more than once. It gets ONE row (in the order it was first picked) that says how
   // many times it was aimed at; the caught count is for that kind over the whole round, so it is never repeated.
   const targeted = targetedRows(results.targeted_types);
-  // While the backend only has its stand-in rule, never say the bird "learned" anything.
+  // While the explanation model is only a stand-in, never say the bird "learned" anything. (This only changes the
+  // headline. The note about where the picks come from is true whatever the model is, so it does not depend on this.)
   const standIn = isStubModel(results.model_version);
 
   return (
@@ -65,19 +66,13 @@ export function Round2Reveal({ results }: { results: Results }) {
         <h2 className="reveal__title" id="reveal-title">
           {standIn ? 'Here is where I aimed Round 2.' : 'I learned your blind spot.'}
         </h2>
-        {standIn && (
-          <p className="reveal__lead" data-testid="stand-in-note">
-            These picks come from a simple stand-in rule, not a trained model. <span className="sample-tag">Sample values</span>
-          </p>
-        )}
         {targeted.length === 0 ? (
-          <p className="reveal__lead">
-            {standIn
-              ? 'The stand-in rule did not pick a kind of mistake to aim at, so Round 2 was a general check.'
-              : 'This time I did not find a clear blind spot to aim at, so Round 2 was a general check.'}
-          </p>
+          <p className="reveal__lead">This time I did not find a clear blind spot to aim at, so Round 2 was a general check.</p>
         ) : (
           <>
+            <p className="reveal__lead" data-testid="round1-note">
+              Chosen from your Round 1 results.
+            </p>
             <p className="reveal__lead">I aimed Round 2 at these kinds of mistake, in this order:</p>
             <ol className="reveal__chips" data-testid="targeted-list">
               {targeted.map(({ type, times }, i) => {
