@@ -108,11 +108,14 @@ def get_results(
     scored = score_round(items, decisions_by_item_id, claims_by_id)
     targeted_types: list[ErrorType] = []
     if round_literal == 2:
-        targeted_types = [
-            cast(ErrorType, item.planted["error_type"])
-            for item in items
-            if item.planted is not None
-        ]
+        if session_record.round_two_targeted_types is not None:
+            targeted_types = [cast(ErrorType, t) for t in session_record.round_two_targeted_types]
+        else:
+            targeted_types = [
+                cast(ErrorType, item.planted["error_type"])
+                for item in items
+                if item.planted is not None
+            ]
 
     return Results(
         session_id=session_record.id,
@@ -183,10 +186,17 @@ def get_replay(
         bill=Bill.model_validate(claim.bill),
         summary=Summary.model_validate(item.shown_summary),
         events=[
-            ReviewEvent(
-                type=cast(EventType, evt.type),
-                t_ms=evt.t_ms,
-                target=cast(Section | None, evt.target),
+            (
+                ReviewEvent(
+                    type=cast(EventType, evt.type),
+                    t_ms=evt.t_ms,
+                    target=cast(Section, evt.target),
+                )
+                if evt.target is not None
+                else ReviewEvent(
+                    type=cast(EventType, evt.type),
+                    t_ms=evt.t_ms,
+                )
             )
             for evt in events
         ],
@@ -232,7 +242,6 @@ def start_round_two(
             select(Claim)
             .where(Claim.id.not_in(excluded_ids))
             .order_by(Claim.claim_ref.asc())
-            .limit(ROUND_TWO_TOTAL)
         ).all()
     )
     if len(unused_claims) < ROUND_TWO_TOTAL:
@@ -240,26 +249,41 @@ def start_round_two(
 
     seed = _round_seed(session_record.id, 2)
     rng = random.Random(seed)
-
-    selected_claims: list[Claim] = list(unused_claims)
-    rng.shuffle(selected_claims)
     type_stats = build_type_stats(r1_items, r1_decisions)
 
-    available_claims: list[Claim] = list(selected_claims)
-    assignments: list[tuple[Claim, dict[str, Any], dict[str, Any] | None]] = []
-    for idx in range(ROUND_TWO_PLANTED):
-        error_type, difficulty = choose_next(type_stats, seed + idx + 1)
-        if error_type == "missing_exclusion":
-            pick_idx = next(
-                (i for i, c in enumerate(available_claims) if bool(c.bill.get("exclusions"))),
-                None,
-            )
-            if pick_idx is None:
-                raise _conflict("No unused claim with exclusions available for Round 2")
-            claim = available_claims.pop(pick_idx)
-        else:
-            claim = available_claims.pop(0)
+    # Call choose_next for all 3 planted slots first to lock in targeted_types order.
+    chosen_targets: list[tuple[ErrorType, int]] = [
+        choose_next(type_stats, seed + idx + 1) for idx in range(ROUND_TWO_PLANTED)
+    ]
+    targeted_types: list[ErrorType] = [error_type for error_type, _ in chosen_targets]
 
+    shuffled_unused: list[Claim] = list(unused_claims)
+    rng.shuffle(shuffled_unused)
+    with_exclusions = [c for c in shuffled_unused if bool(c.bill.get("exclusions"))]
+    without_exclusions = [c for c in shuffled_unused if not bool(c.bill.get("exclusions"))]
+
+    needed_exclusion_claims = sum(
+        1 for error_type in targeted_types if error_type == "missing_exclusion"
+    )
+    if len(with_exclusions) < needed_exclusion_claims:
+        raise _conflict("Not enough unused claims with exclusions available for Round 2")
+
+    # Reserve claims with exclusions for missing_exclusion slots first.
+    chosen_claims: list[Claim | None] = [None] * ROUND_TWO_PLANTED
+    for idx, error_type in enumerate(targeted_types):
+        if error_type == "missing_exclusion":
+            chosen_claims[idx] = with_exclusions.pop(0)
+
+    # Fill remaining planted slots (prefer claims without exclusions to keep them available).
+    other_pool: list[Claim] = without_exclusions + with_exclusions
+    for idx, error_type in enumerate(targeted_types):
+        if error_type != "missing_exclusion":
+            chosen_claims[idx] = other_pool.pop(0)
+
+    assignments: list[tuple[Claim, dict[str, Any], dict[str, Any] | None]] = []
+    for idx, (error_type, difficulty) in enumerate(chosen_targets):
+        claim = chosen_claims[idx]
+        assert claim is not None
         claim_input = {**claim.bill, "genuine_summary": claim.genuine_summary}
         shown_summary, planted = plant(
             claim_input,
@@ -269,7 +293,8 @@ def start_round_two(
         )
         assignments.append((claim, shown_summary, planted))
 
-    for claim in available_claims:
+    genuine_needed = ROUND_TWO_TOTAL - ROUND_TWO_PLANTED
+    for claim in other_pool[:genuine_needed]:
         assignments.append((claim, dict(claim.genuine_summary), None))
 
     rng.shuffle(assignments)
@@ -287,6 +312,7 @@ def start_round_two(
             )
         )
     session_record.current_round = 2
+    session_record.round_two_targeted_types = list(targeted_types)
 
     try:
         db.commit()

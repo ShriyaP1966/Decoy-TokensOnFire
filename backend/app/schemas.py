@@ -1,8 +1,16 @@
 """Pydantic schemas aligned with contract/openapi.yaml (v0.2.0)."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 Section = Literal["patient", "dates", "amounts", "exclusions"]
 ErrorType = Literal[
@@ -203,6 +211,13 @@ class ReviewEvent(BaseModel):
     type: EventType
     t_ms: int = Field(ge=0, le=MAX_INT32)
     target: Section | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_null_target(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("target") is None:
+            data.pop("target", None)
+        return data
 
 
 class EventBatch(BaseModel):

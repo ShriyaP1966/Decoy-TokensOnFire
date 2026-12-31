@@ -14,7 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from app.config import Settings
 from app.engine_adapter import ALL_ERROR_TYPES
 from app.main import create_app
-from app.models import SessionItem
+from app.models import Claim, SessionItem, SessionRecord
 from app.schemas import Replay, Results, RoundStarted
 from app.schemas import Session as SessionSchema
 from scripts.seed_claims import DEV_FIXTURE_PATH, import_claims, load_claims_file
@@ -235,25 +235,38 @@ def test_full_round_one_fifty_percent_results_replay_and_round_two_flow(
     assert [row.error_type for row in parsed1.by_type] == list(ALL_ERROR_TYPES)
     assert len(parsed1.items) == 10
 
-    # Genuine claim replay -> miss_probability=None, reasons=[]
+    # Genuine claim replay -> raw JSON keeps explicit nulls, omits target on targetless events.
     rep_gen = client.get(
         f"/api/v1/sessions/{session.session_id}/items/{genuine_item_id}/replay",
         headers=headers,
     )
     assert rep_gen.status_code == 200
-    parsed_gen = Replay.model_validate(rep_gen.json())
+    raw_gen = rep_gen.json()
+    assert "flagged_field" in raw_gen and raw_gen["flagged_field"] is None
+    assert "planted" in raw_gen and raw_gen["planted"] is None
+    assert "miss_probability" in raw_gen and raw_gen["miss_probability"] is None
+    for evt in raw_gen["events"]:
+        assert "target" not in evt
+    parsed_gen = Replay.model_validate(raw_gen)
     assert parsed_gen.planted is None
     assert parsed_gen.miss_probability is None
     assert parsed_gen.reasons == []
     assert parsed_gen.model_version == "stub"
 
-    # Planted claim replay -> 0..1 miss_probability + reasons + model_version
+    # Planted claim replay -> raw JSON keeps target when set, omits target when absent.
     rep_planted = client.get(
         f"/api/v1/sessions/{session.session_id}/items/{planted_item_id}/replay",
         headers=headers,
     )
     assert rep_planted.status_code == 200
-    parsed_planted = Replay.model_validate(rep_planted.json())
+    raw_planted = rep_planted.json()
+    assert "flagged_field" in raw_planted
+    for evt in raw_planted["events"]:
+        if evt["type"] in ("item_shown", "bill_opened", "summary_scrolled", "decision_made"):
+            assert "target" not in evt
+        else:
+            assert isinstance(evt["target"], str)
+    parsed_planted = Replay.model_validate(raw_planted)
     assert parsed_planted.planted is not None
     assert parsed_planted.miss_probability is not None
     assert 0.0 <= parsed_planted.miss_probability <= 1.0
@@ -367,3 +380,208 @@ def test_round_two_returns_409_without_five_unused_claims(tmp_path: Path) -> Non
         resp = client.post(f"/api/v1/sessions/{session.session_id}/round-two", headers=headers)
         assert resp.status_code == 409
         assert resp.json()["code"] == "invalid_round_state"
+
+
+def _clone_claim_row(
+    base_row: dict[str, Any],
+    claim_ref: str,
+    *,
+    with_exclusion: bool,
+) -> dict[str, Any]:
+    import copy
+
+    row = copy.deepcopy(base_row)
+    row["claim_ref"] = claim_ref
+    row["bill"]["claim_ref"] = claim_ref
+    if with_exclusion:
+        row["bill"]["exclusions"] = ["Dental cleaning"]
+        row["genuine_summary"]["exclusions"] = "Not covered: Dental cleaning"
+    else:
+        row["bill"]["exclusions"] = []
+        row["genuine_summary"]["exclusions"] = "No exclusions listed"
+    return row
+
+
+def test_round_two_reserves_later_exclusion_claims_when_first_five_have_none(
+    tmp_path: Path,
+) -> None:
+    db_file = tmp_path / "later_exclusions.sqlite3"
+    db_url = f"sqlite:///{db_file}"
+
+    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(cfg, "head")
+
+    settings = Settings(
+        DATABASE_URL=db_url,
+        CORS_ORIGINS=["http://allowed.test"],
+        ADMIN_KEY="test-admin-key",
+        TOKEN_HASH_SECRET="test-token-hash-secret",
+        APP_ENV="development",
+    )
+    app = create_app(settings)
+    base_rows = load_claims_file(DEV_FIXTURE_PATH)
+    # 1 challenge + 10 Round 1 = 11 claims.
+    rows = base_rows[:11]
+    # First 5 unused claims have NO exclusions; later 3 unused claims DO have exclusions.
+    for i in range(1, 6):
+        rows.append(_clone_claim_row(base_rows[i], f"SAMPLE-200{i}", with_exclusion=False))
+    later_excl_refs = {"SAMPLE-2011", "SAMPLE-2012", "SAMPLE-2013"}
+    for idx, ref in enumerate(sorted(later_excl_refs)):
+        rows.append(_clone_claim_row(base_rows[idx + 2], ref, with_exclusion=True))
+
+    with app.state.session_factory() as db:
+        import_claims(db, rows)
+
+    with TestClient(app) as client:
+        session = _start_session(client)
+        headers = {"X-Session-Token": session.token}
+
+        with app.state.session_factory() as db:
+            r1_items = list(
+                db.scalars(
+                    select(SessionItem)
+                    .where(SessionItem.session_id == session.session_id, SessionItem.round == 1)
+                    .order_by(SessionItem.position.asc())
+                ).all()
+            )
+            planted_by_id = {row.id: row.planted for row in r1_items}
+
+        # Catch every error EXCEPT missing_exclusion so choose_next picks missing_exclusion.
+        for _ in range(10):
+            nxt = client.get(f"/api/v1/sessions/{session.session_id}/next", headers=headers)
+            item_id = nxt.json()["item"]["item_id"]
+            planted = planted_by_id[item_id]
+            if planted is not None and planted["error_type"] != "missing_exclusion":
+                body: dict[str, Any] = {
+                    "item_id": item_id,
+                    "decision": "flag",
+                    "flagged_field": planted["field"],
+                    "duration_ms": 1500,
+                }
+            else:
+                body = {"item_id": item_id, "decision": "approve", "duration_ms": 1500}
+            assert (
+                client.post(
+                    f"/api/v1/sessions/{session.session_id}/decisions",
+                    headers=headers,
+                    json=body,
+                ).status_code
+                == 200
+            )
+
+        r2_resp = client.post(
+            f"/api/v1/sessions/{session.session_id}/round-two",
+            headers=headers,
+        )
+        assert r2_resp.status_code == 201
+        assert r2_resp.json() == {"round": 2, "total": 5}
+
+    with app.state.session_factory() as db:
+        claims_by_id = {c.id: c for c in db.scalars(select(Claim)).all()}
+        r2_items = list(
+            db.scalars(
+                select(SessionItem)
+                .where(SessionItem.session_id == session.session_id, SessionItem.round == 2)
+                .order_by(SessionItem.position.asc())
+            ).all()
+        )
+        assert len(r2_items) == 5
+        missing_excl_items = [
+            item
+            for item in r2_items
+            if item.planted is not None and item.planted["error_type"] == "missing_exclusion"
+        ]
+        assert len(missing_excl_items) == 3
+        for item in missing_excl_items:
+            claim = claims_by_id[item.claim_id]
+            assert claim.claim_ref in later_excl_refs
+            assert bool(claim.bill["exclusions"])
+
+
+def test_round_two_targeted_types_preserves_choose_next_order_not_shuffled_positions(
+    seeded_env: tuple[TestClient, sessionmaker[Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import random
+
+    import app.routes.results as results_module
+
+    client, session_factory = seeded_env
+    session = _start_session(client)
+    headers = {"X-Session-Token": session.token}
+
+    for _ in range(10):
+        nxt = client.get(f"/api/v1/sessions/{session.session_id}/next", headers=headers)
+        item_id = nxt.json()["item"]["item_id"]
+        assert (
+            client.post(
+                f"/api/v1/sessions/{session.session_id}/decisions",
+                headers=headers,
+                json={"item_id": item_id, "decision": "approve", "duration_ms": 1000},
+            ).status_code
+            == 200
+        )
+
+    expected_order = ["missing_exclusion", "wrong_date", "swapped_digits"]
+    call_idx = {"value": 0}
+
+    def fake_choose_next(_type_stats: dict[str, dict[str, Any]], _seed: int) -> tuple[str, int]:
+        chosen = expected_order[call_idx["value"]]
+        call_idx["value"] += 1
+        return chosen, 2
+
+    orig_shuffle = random.Random.shuffle
+
+    def force_different_order(self: random.Random, seq: list[Any]) -> None:
+        if (
+            len(seq) == 5
+            and isinstance(seq[0], tuple)
+            and len(seq[0]) == 3
+            and isinstance(seq[0][2], dict)
+        ):
+            # Put genuine items first and planted items in reverse of choose_next order.
+            seq.reverse()
+        else:
+            orig_shuffle(self, seq)
+
+    monkeypatch.setattr(results_module, "choose_next", fake_choose_next)
+    monkeypatch.setattr(random.Random, "shuffle", force_different_order)
+
+    r2_resp = client.post(f"/api/v1/sessions/{session.session_id}/round-two", headers=headers)
+    assert r2_resp.status_code == 201
+
+    with session_factory() as db:
+        sess_row = db.get(SessionRecord, session.session_id)
+        assert sess_row is not None
+        assert sess_row.round_two_targeted_types == expected_order
+
+        r2_rows = list(
+            db.scalars(
+                select(SessionItem)
+                .where(SessionItem.session_id == session.session_id, SessionItem.round == 2)
+                .order_by(SessionItem.position.asc())
+            ).all()
+        )
+        shuffled_order = [
+            row.planted["error_type"] for row in r2_rows if row.planted is not None
+        ]
+        assert shuffled_order == list(reversed(expected_order))
+        assert shuffled_order != expected_order
+
+    for _ in range(5):
+        nxt = client.get(f"/api/v1/sessions/{session.session_id}/next", headers=headers)
+        item_id = nxt.json()["item"]["item_id"]
+        assert (
+            client.post(
+                f"/api/v1/sessions/{session.session_id}/decisions",
+                headers=headers,
+                json={"item_id": item_id, "decision": "approve", "duration_ms": 1000},
+            ).status_code
+            == 200
+        )
+
+    res2 = client.get(f"/api/v1/sessions/{session.session_id}/results?round=2", headers=headers)
+    assert res2.status_code == 200
+    assert res2.json()["targeted_types"] == expected_order
