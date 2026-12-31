@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -355,3 +356,14 @@ def test_alembic_env_loads_database_url_from_dotenv(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         module._get_database_url(None, env_file=tmp_path / "missing.env")
+
+
+def test_alembic_revision_ids_fit_varchar_32() -> None:
+    cfg = _alembic_config("sqlite:///:memory:")
+    script_dir = ScriptDirectory.from_config(cfg)
+    revisions = list(script_dir.walk_revisions())
+    assert revisions
+    for rev in revisions:
+        assert len(rev.revision) <= 32, (
+            f"Revision ID {rev.revision!r} is {len(rev.revision)} chars (max 32 for Postgres)"
+        )

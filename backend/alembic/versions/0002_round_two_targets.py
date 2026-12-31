@@ -1,6 +1,6 @@
 """Add round_two_targeted_types column to sessions.
 
-Revision ID: 0002_add_round_two_targeted_types
+Revision ID: 0002_round_two_targets
 Revises: 0001_initial_schema
 Create Date: 2026-12-31 16:42:00
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0002_add_round_two_targeted_types"
+revision: str = "0002_round_two_targets"
 down_revision: str | Sequence[str] | None = "0001_initial_schema"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
