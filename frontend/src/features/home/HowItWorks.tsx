@@ -124,8 +124,8 @@ export function HowItWorks() {
               <h3 className="h3">{step.title}</h3>
             </div>
             <div className="story__visual">
-              {step.preview}
               <Example />
+              {step.preview}
             </div>
             <p className="muted">{step.text}</p>
           </li>

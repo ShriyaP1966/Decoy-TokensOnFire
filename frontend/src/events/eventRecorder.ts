@@ -50,6 +50,7 @@ export class EventRecorder {
   private decisionAt: number | null;
   private decisionSent = false;
   private lastFailureUnavailable = false;
+  /** The claim is decided: nothing more is recorded or sent for it (the server only takes events for the current claim). */
   private forgotten = false;
   private readonly now: () => number;
   private readonly storage: StorageLike | null;
@@ -114,6 +115,7 @@ export class EventRecorder {
 
   /** Records item_shown (once per claim, even across refreshes) and starts automatic uploads. */
   start(): void {
+    if (this.forgotten) return;
     if (!this.shown) {
       this.shown = true;
       try {
@@ -137,6 +139,7 @@ export class EventRecorder {
   }
 
   record(type: EventType, target?: Section): void {
+    if (this.forgotten) return;
     this.queue.push({ type, t_ms: this.elapsedMs(), ...(target ? { target } : {}) });
     this.persist();
   }
@@ -222,9 +225,11 @@ export class EventRecorder {
     this.timer = null;
   }
 
-  /** Forget everything saved for this claim (call after the decision is recorded). */
+  /** Forget everything saved for this claim (call after the decision is recorded). Nothing more is sent for it. */
   forget(): void {
     this.forgotten = true;
+    this.queue = [];
+    this.inflight = [];
     try {
       this.storage?.removeItem(this.key);
       this.storage?.removeItem(this.queueKey);

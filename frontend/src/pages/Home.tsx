@@ -19,7 +19,7 @@ export default function Home() {
       <Challenge />
 
       <div className="home__cta">
-        <Link to="/start" className="btn btn--primary btn--lg">
+        <Link to="/start" className="btn">
           Review a full set of claims
         </Link>
       </div>

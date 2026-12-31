@@ -82,19 +82,30 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
       if (result.remaining === 0) {
         void navigate(`/results/${sessionId}?round=${item.round}`, { replace: true });
       } else {
-        await queryClient.invalidateQueries({ queryKey: ['next', sessionId] });
-        release();
+        await moveOn();
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         // Already recorded (for example, a retry after a lost response). Move on to the current claim.
         recorder.forget();
-        await queryClient.invalidateQueries({ queryKey: ['next', sessionId] });
-        release();
+        await moveOn();
         return;
       }
       fail(isServerUnavailable(e), decision, field);
     }
+  }
+
+  /**
+   * Ask the server for the next claim. This claim stays on screen, with its buttons off, until that claim
+   * replaces it: it is decided, so it must not be answerable again, and nothing more is sent for it.
+   * Only if the server did not give a different claim (the same one is still current, or it could not be asked) are
+   * the buttons turned back on.
+   */
+  async function moveOn() {
+    await queryClient.invalidateQueries({ queryKey: ['next', sessionId] });
+    const next = queryClient.getQueryData<{ item?: { item_id: string } | null }>(['next', sessionId]);
+    const nextId = next?.item?.item_id;
+    if (nextId === undefined || nextId === item.item_id) release();
   }
 
   /** Nothing is lost: the claim stays on screen and "Try again" sends the same decision. */
@@ -180,7 +191,7 @@ export function ReviewScreen({ sessionId, item }: ReviewScreenProps) {
         />
       </div>
 
-      <div className="decide" aria-live="polite">
+      <div className={`decide${flagging ? '' : ' decide--bar'}`} aria-live="polite">
         {error && (
           <div className="banner banner--warn" role="alert" data-testid="decision-error">
             <span>{error}</span>

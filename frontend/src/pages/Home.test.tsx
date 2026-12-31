@@ -22,6 +22,24 @@ describe('homepage', () => {
     expect(within(steps[3] as HTMLElement).getByText(/which teammate catches what you miss/)).toBeInTheDocument();
   });
 
+  it('makes Start the main button and "Review a full set of claims" the secondary one', async () => {
+    renderRoutes(routes, ['/']);
+    const start = await screen.findByRole('button', { name: 'Start' });
+    const other = screen.getByRole('link', { name: 'Review a full set of claims' });
+    expect(start).toHaveClass('btn--primary');
+    expect(other).not.toHaveClass('btn--primary');
+    expect(other).toHaveClass('btn');
+  });
+
+  it('puts the "Example" tag in its own row before the preview, so it can never cover it', async () => {
+    const { container } = renderRoutes(routes, ['/']);
+    await screen.findByRole('region', { name: 'How Decoy works' });
+    for (const visual of container.querySelectorAll('.story__visual')) {
+      expect(visual.firstElementChild).toHaveClass('example-tag');
+      expect(visual.querySelector('.pv')).not.toBeNull();
+    }
+  });
+
   it('keeps the animated previews out of the accessibility tree (they are illustrations)', async () => {
     const { container } = renderRoutes(routes, ['/']);
     await screen.findByRole('region', { name: 'How Decoy works' });

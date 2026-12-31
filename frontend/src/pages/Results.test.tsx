@@ -74,11 +74,13 @@ describe('results with the 50% example', () => {
     expect(missed.getByText('1 of 4')).toBeInTheDocument();
   });
 
-  it('is labelled "Early signal"', async () => {
+  it('is labelled "Early signal" once, in the explanation box, with no second badge', async () => {
     serveResults(FIFTY_PERCENT);
     await openResults();
-    expect(screen.getByTestId('early-signal')).toHaveTextContent('Early signal');
+    expect(screen.getByTestId('early-signal-note')).toHaveTextContent('Early signal.');
     expect(screen.getByTestId('early-signal-note')).toHaveTextContent(/hint/i);
+    expect(screen.queryByTestId('early-signal')).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Early signal/)).toHaveLength(1);
   });
 
   it('lists results by error type with every raw count', async () => {

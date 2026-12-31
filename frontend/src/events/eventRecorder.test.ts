@@ -331,4 +331,29 @@ describe('EventRecorder: nothing is lost and nothing is saved twice', () => {
     await recovering.flush();
     expect(recovering.blockedByOutage()).toBe(false);
   });
+  it('sends nothing more for a claim once it is decided (the server only takes events for the current claim)', async () => {
+    const sent: ReviewEvent[][] = [];
+    const storage = memoryStorage();
+    const r = new EventRecorder('item-5', { send: async (e) => void sent.push(e), now, storage });
+    r.start();
+    r.recordDecisionMade();
+    await r.flush();
+    expect(sent).toHaveLength(1);
+
+    r.forget();
+    // Things that happen while the old claim is still on screen, and the recorder being started or stopped again.
+    r.record('bill_opened');
+    r.record('summary_scrolled');
+    r.start();
+    r.stop();
+    await r.flush();
+    expect(sent).toHaveLength(1);
+    expect(r.pending()).toBe(0);
+    // A claim that comes back after it was decided does not announce itself as newly shown either.
+    const again = new EventRecorder('item-5', { send: async (e) => void sent.push(e), now, storage });
+    again.forget();
+    again.start();
+    await again.flush();
+    expect(sent).toHaveLength(1);
+  });
 });

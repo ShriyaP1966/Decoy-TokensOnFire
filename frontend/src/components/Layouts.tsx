@@ -46,9 +46,11 @@ export function SiteLayout() {
               <NavLink to={`/results/${session.sessionId}?round=${session.round}`}>Results</NavLink>
             )}
             {session?.teamCode && <NavLink to={`/team/${session.teamCode}`}>Team</NavLink>}
+          </nav>
+          <div className="site-header__tools">
             <SampleLabel />
             <ThemeToggle />
-          </nav>
+          </div>
         </div>
       </header>
       <main id="main" className="main" tabIndex={-1}>

@@ -208,19 +208,39 @@ export function ReplayStage({ replay }: { replay: Replay }) {
           <label htmlFor="scrubber" className="sr-only">
             Replay position
           </label>
-          <input
-            id="scrubber"
-            type="range"
-            min={0}
-            max={duration}
-            step={50}
-            value={Math.round(time)}
-            aria-valuetext={`${formatSeconds(time)} of ${formatSeconds(duration)}`}
-            onChange={(e) => {
-              setPlaying(false);
-              setTime(Number(e.target.value));
-            }}
-          />
+          {/* One timeline: the slider itself, with a marker on it for every recorded event. */}
+          <div className="scrub" data-testid="timeline">
+            <div className="scrub__rail" aria-hidden="true">
+              <span className="scrub__fill" style={{ width: `${(time / duration) * 100}%` }} />
+              {events.map((e, i) => (
+                <span
+                  key={i}
+                  className={`scrub__mark${e.t_ms <= time ? ' is-past' : ''}`}
+                  style={{ left: `${(e.t_ms / duration) * 100}%` }}
+                  title={`${formatSeconds(e.t_ms)}: ${describeEvent(e, replay.decision)}`}
+                />
+              ))}
+            </div>
+            <input
+              id="scrubber"
+              className="scrub__input"
+              type="range"
+              min={0}
+              max={duration}
+              step={50}
+              value={Math.round(time)}
+              aria-valuetext={`${formatSeconds(time)} of ${formatSeconds(duration)}`}
+              aria-describedby="scrub-note"
+              onChange={(e) => {
+                setPlaying(false);
+                setTime(Number(e.target.value));
+              }}
+            />
+          </div>
+          <p className="sr-only" id="scrub-note">
+            {events.length} recorded {events.length === 1 ? 'event is' : 'events are'} marked on the timeline. They are
+            listed under Recorded events.
+          </p>
           <div className="controls__time" aria-hidden="true">
             {formatSeconds(time)} / {formatSeconds(duration)}
           </div>
@@ -232,18 +252,6 @@ export function ReplayStage({ replay }: { replay: Replay }) {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="timeline" role="img" aria-label="Timeline of recorded events">
-        {events.map((e, i) => (
-          <span
-            key={i}
-            className={`timeline__tick${e.t_ms <= time ? ' is-past' : ''}`}
-            style={{ left: `${(e.t_ms / duration) * 100}%` }}
-            title={`${formatSeconds(e.t_ms)}: ${describeEvent(e, replay.decision)}`}
-          />
-        ))}
-        <span className="timeline__head" style={{ transform: `translateX(${(time / duration) * 100}%)` }} />
       </div>
 
       <div className="events">

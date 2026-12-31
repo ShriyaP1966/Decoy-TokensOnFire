@@ -35,6 +35,9 @@ function ReviewLoader({ sessionId }: { sessionId: string }) {
     // Always ask the server: after a refresh it tells us which claim we are on.
     staleTime: 0,
     refetchOnMount: 'always',
+    // Never keep an answer once this page is left. Coming back (the Round 2 button, or the Back button) must wait
+    // for the server instead of showing the claim that was current last time, which it no longer accepts.
+    gcTime: 0,
   });
 
   // The server says which round we are in, so this also works after a refresh or in a new tab.

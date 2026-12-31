@@ -118,13 +118,14 @@ test.describe('reduced motion', () => {
     await playRound(page, 5, () => ({ kind: 'approve' }));
     await expect(page.getByTestId('round2-reveal')).toHaveAttribute('data-facing', 'front');
 
-    // Pairing: joined at once, no sliding halves.
+    // Pairing: each person's shield and the combined one are all there at once, with nothing to wait for.
     const other = await context.newPage();
     await startSession(other, 'Calm2', 'CALM1');
     await playRound(other, 10, () => ({ kind: 'approve' }));
     await page.goto('/team/CALM1');
     await expect(page.getByTestId('pair-shields')).toHaveAttribute('data-joined', 'true');
-    await expect(page.locator('.pair__half')).toHaveCount(0);
+    await expect(page.locator('.pair__half')).toHaveCount(2);
+    await expect(page.locator('.pair__whole')).toHaveCSS('opacity', '1');
   });
 });
 
