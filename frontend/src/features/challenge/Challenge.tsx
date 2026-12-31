@@ -8,6 +8,7 @@ import { QueryState } from '../../components/QueryState';
 import { SERVER_UNAVAILABLE } from '../../lib/serverStatus';
 import { formatDate, formatRupees, splitAmount } from '../../lib/format';
 import { moneyImpact, moneySentence } from '../../lib/insights';
+import { PlantedWording } from '../../lib/plantedWording';
 import { useCountdown } from '../../lib/hooks';
 import { AmountSwap } from './AmountSwap';
 
@@ -98,14 +99,14 @@ function ResultMessage({ answer, bill }: { answer: ChallengeAnswer; bill: Bill }
     <p className="result result--caught">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5l4 4 8-9" /></svg>
       <span>
-        <strong>Caught.</strong> The bill says {p.true_value} but the AI wrote {p.shown_value}.
+        <strong>Caught.</strong> <PlantedWording planted={p} joiner=" but " />
       </span>
     </p>
   ) : (
     <p className="result result--missed">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
       <span>
-        <strong>Missed.</strong> The bill says {p.true_value} but the AI wrote {p.shown_value}.
+        <strong>Missed.</strong> <PlantedWording planted={p} joiner=" but " />
         {impact && (
           <span className="result__money" data-testid="money-impact">
             {moneySentence(impact)}

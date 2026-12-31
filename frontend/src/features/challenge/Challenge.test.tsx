@@ -82,6 +82,49 @@ describe('homepage challenge', () => {
     expect(await screen.findByTestId('money-impact')).toHaveTextContent('You just approved ₹63,000 too little.');
   });
 
+  it('says a missing exclusion was left out, using the true value from the API, when it is missed', async () => {
+    server.use(
+      http.post(`${base}/challenge/answer`, () =>
+        HttpResponse.json({ correct: false, planted: { field: 'exclusions', error_type: 'missing_exclusion', difficulty: 2, true_value: 'Experimental treatment', shown_value: 'Non-prescribed supplements' } }),
+      ),
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    const result = await screen.findByTestId('challenge-result');
+    expect(result).toHaveTextContent('Missed. The AI left out "Experimental treatment".');
+    expect(result).not.toHaveTextContent('The bill says');
+    expect(result).not.toHaveTextContent('Non-prescribed supplements');
+  });
+
+  it('says the same for a caught missing exclusion, with a different value', async () => {
+    server.use(
+      http.post(`${base}/challenge/answer`, () =>
+        HttpResponse.json({ correct: true, planted: { field: 'exclusions', error_type: 'missing_exclusion', difficulty: 2, true_value: 'Cosmetic surgery', shown_value: 'No exclusions listed' } }),
+      ),
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Flag a problem' }));
+    const result = await screen.findByTestId('challenge-result');
+    expect(result).toHaveTextContent('Caught. The AI left out "Cosmetic surgery".');
+    expect(result).not.toHaveTextContent('the AI wrote');
+  });
+
+  it('keeps "The bill says … but the AI wrote …" for other error types (wrong date)', async () => {
+    server.use(
+      http.post(`${base}/challenge/answer`, () =>
+        HttpResponse.json({ correct: false, planted: { field: 'dates', error_type: 'wrong_date', difficulty: 1, true_value: '2026-01-02', shown_value: '2026-02-01' } }),
+      ),
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    const result = await screen.findByTestId('challenge-result');
+    expect(result).toHaveTextContent('Missed. The bill says 2026-01-02 but the AI wrote 2026-02-01.');
+    expect(result).not.toHaveTextContent('left out');
+  });
+
   it('hides the money line when the amount cannot be read exactly (failure case)', async () => {
     server.use(
       http.post(`${base}/challenge/answer`, () =>

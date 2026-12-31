@@ -71,8 +71,31 @@ describe('replay page', () => {
     const detail = screen.getByTestId('planted-detail');
     expect(detail).toHaveTextContent('Planted error');
     expect(detail).toHaveTextContent('Missing exclusion in the exclusions section');
-    expect(detail).toHaveTextContent('Physiotherapy after discharge');
-    expect(detail).toHaveTextContent('No exclusions listed');
+    expect(detail).toHaveTextContent('The AI left out "Physiotherapy after discharge".');
+    expect(detail).not.toHaveTextContent('No exclusions listed');
+  });
+
+  it('words a missing exclusion as left out, from planted.true_value, not as a swap', async () => {
+    await open({
+      ...REPLAY_MISSED,
+      planted: { field: 'exclusions', error_type: 'missing_exclusion', difficulty: 2, true_value: 'Experimental treatment', shown_value: 'Non-prescribed supplements' },
+    });
+    const detail = screen.getByTestId('planted-detail');
+    expect(detail).toHaveTextContent('Missing exclusion in the exclusions section. The AI left out "Experimental treatment".');
+    expect(detail).not.toHaveTextContent('The bill says');
+    expect(detail).not.toHaveTextContent('the AI wrote');
+    expect(detail).not.toHaveTextContent('Non-prescribed supplements');
+  });
+
+  it.each([
+    ['wrong_date', 'dates', 'Wrong date in the dates section. The bill says 2026-01-02; the AI wrote 2026-02-01.', '2026-01-02', '2026-02-01'],
+    ['swapped_digits', 'amounts', 'Swapped digits in the amounts section. The bill says ₹18,500; the AI wrote ₹81,500.', '₹18,500', '₹81,500'],
+    ['wrong_patient_detail', 'patient', 'Wrong patient detail in the patient section. The bill says Asha Rao; the AI wrote Asha Rai.', 'Asha Rao', 'Asha Rai'],
+  ] as const)('keeps "The bill says …; the AI wrote …" for %s', async (error_type, field, sentence, true_value, shown_value) => {
+    await open({ ...REPLAY_MISSED, planted: { field, error_type, difficulty: 1, true_value, shown_value } });
+    const detail = screen.getByTestId('planted-detail');
+    expect(detail).toHaveTextContent(sentence);
+    expect(detail).not.toHaveTextContent('left out');
   });
 
   it('shows reasons under "What was linked with this miss", as "linked with", never "caused"', async () => {
