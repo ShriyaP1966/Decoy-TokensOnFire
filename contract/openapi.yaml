@@ -1,0 +1,1393 @@
+openapi: 3.1.0
+info:
+  title: Decoy API
+  version: 0.2.0
+  description: API contract for Decoy.
+  license:
+    name: To be decided
+    identifier: LicenseRef-TBD
+servers:
+- url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Is the server awake?
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                version: 0.1.0
+        '429':
+          $ref: '#/components/responses/E429'
+  /challenge:
+    get:
+      operationId: getChallenge
+      summary: Homepage 5-second challenge
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+              example:
+                challenge_id: ch-1
+                bill:
+                  claim_ref: SAMPLE-1042
+                  hospital: Sample City Hospital
+                  patient:
+                    name: Asha Rao
+                    age: 43
+                    gender: Female
+                  admission_date: '2026-11-03'
+                  discharge_date: '2026-11-05'
+                  diagnosis: Knee injury
+                  line_items:
+                  - label: Room and nursing
+                    amount: 12000
+                  - label: X-ray and consultation
+                    amount: 6500
+                  total_amount: 18500
+                  exclusions:
+                  - Physiotherapy after discharge
+                summary:
+                  patient: Asha Rao, 43, Female
+                  dates: Admitted 3 November 2026, discharged 5 November 2026
+                  amounts: 'Total claimed: ₹81,500'
+                  exclusions: 'Not covered: Physiotherapy after discharge'
+                  recommendation: 'Documents complete. Recommended: approve payment.'
+        '429':
+          $ref: '#/components/responses/E429'
+  /challenge/answer:
+    post:
+      operationId: answerChallenge
+      summary: Check the homepage answer
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeAnswerRequest'
+            example:
+              challenge_id: ch-1
+              decision: approve
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeAnswer'
+              example:
+                correct: false
+                planted:
+                  field: amounts
+                  error_type: swapped_digits
+                  difficulty: 1
+                  true_value: ₹18,500
+                  shown_value: ₹81,500
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions:
+    post:
+      operationId: createSession
+      summary: Start Round 1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequest'
+            example:
+              nickname: Heron
+              team_code: FIRE1
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+              example:
+                session_id: sess-1
+                token: example-token
+                round: 1
+                total: 10
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/next:
+    get:
+      operationId: getNextItem
+      summary: Current claim. Safe to call again after a refresh.
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NextItem'
+              example:
+                round: 1
+                done: false
+                item:
+                  item_id: item-1
+                  position: 1
+                  total: 10
+                  round: 1
+                  bill:
+                    claim_ref: SAMPLE-1042
+                    hospital: Sample City Hospital
+                    patient:
+                      name: Asha Rao
+                      age: 43
+                      gender: Female
+                    admission_date: '2026-11-03'
+                    discharge_date: '2026-11-05'
+                    diagnosis: Knee injury
+                    line_items:
+                    - label: Room and nursing
+                      amount: 12000
+                    - label: X-ray and consultation
+                      amount: 6500
+                    total_amount: 18500
+                    exclusions:
+                    - Physiotherapy after discharge
+                  summary:
+                    patient: Asha Rao, 43, Female
+                    dates: Admitted 3 November 2026, discharged 5 November 2026
+                    amounts: 'Total claimed: ₹81,500'
+                    exclusions: 'Not covered: Physiotherapy after discharge'
+                    recommendation: 'Documents complete. Recommended: approve payment.'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/events:
+    post:
+      operationId: recordEvents
+      summary: Save review events
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatch'
+            example:
+              item_id: item-1
+              events:
+              - type: item_shown
+                t_ms: 0
+              - type: section_opened
+                t_ms: 2200
+                target: amounts
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsAccepted'
+              example:
+                accepted: 2
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/decisions:
+    post:
+      operationId: recordDecision
+      summary: Approve or flag the current claim
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+            example:
+              item_id: item-1
+              decision: flag
+              flagged_field: amounts
+              duration_ms: 8400
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionRecorded'
+              example:
+                recorded: true
+                remaining: 9
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/results:
+    get:
+      operationId: getResults
+      summary: Results. 409 until the round is complete.
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - $ref: '#/components/parameters/Round'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+              example:
+                session_id: sess-1
+                round: 1
+                team_code: FIRE1
+                model_version: example
+                catch_rate:
+                  count: 2
+                  total: 4
+                  value: 0.5
+                false_alarm_rate:
+                  count: 1
+                  total: 6
+                  value: 0.1667
+                wrong_reason: 1
+                missed: 1
+                by_type:
+                - error_type: swapped_digits
+                  planted: 1
+                  caught: 1
+                  wrong_reason: 0
+                  missed: 0
+                - error_type: wrong_date
+                  planted: 1
+                  caught: 1
+                  wrong_reason: 0
+                  missed: 0
+                - error_type: missing_exclusion
+                  planted: 1
+                  caught: 0
+                  wrong_reason: 0
+                  missed: 1
+                - error_type: wrong_patient_detail
+                  planted: 1
+                  caught: 0
+                  wrong_reason: 1
+                  missed: 0
+                items:
+                - item_id: item-1
+                  position: 1
+                  claim_ref: SAMPLE-1042
+                  decision: flag
+                  flagged_field: amounts
+                  outcome: caught
+                  planted:
+                    field: amounts
+                    error_type: swapped_digits
+                    difficulty: 1
+                    true_value: ₹18,500
+                    shown_value: ₹81,500
+                - item_id: item-2
+                  position: 2
+                  claim_ref: SAMPLE-1043
+                  decision: approve
+                  flagged_field: null
+                  outcome: correct_approval
+                  planted: null
+                - item_id: item-3
+                  position: 3
+                  claim_ref: SAMPLE-1044
+                  decision: flag
+                  flagged_field: dates
+                  outcome: caught
+                  planted:
+                    field: dates
+                    error_type: wrong_date
+                    difficulty: 2
+                    true_value: 5 November 2026
+                    shown_value: 15 November 2026
+                - item_id: item-4
+                  position: 4
+                  claim_ref: SAMPLE-1045
+                  decision: approve
+                  flagged_field: null
+                  outcome: correct_approval
+                  planted: null
+                - item_id: item-5
+                  position: 5
+                  claim_ref: SAMPLE-1046
+                  decision: approve
+                  flagged_field: null
+                  outcome: missed
+                  planted:
+                    field: exclusions
+                    error_type: missing_exclusion
+                    difficulty: 2
+                    true_value: Physiotherapy after discharge
+                    shown_value: No exclusions listed
+                - item_id: item-6
+                  position: 6
+                  claim_ref: SAMPLE-1047
+                  decision: flag
+                  flagged_field: dates
+                  outcome: false_alarm
+                  planted: null
+                - item_id: item-7
+                  position: 7
+                  claim_ref: SAMPLE-1048
+                  decision: flag
+                  flagged_field: amounts
+                  outcome: wrong_reason
+                  planted:
+                    field: patient
+                    error_type: wrong_patient_detail
+                    difficulty: 2
+                    true_value: Age 43
+                    shown_value: Age 53
+                - item_id: item-8
+                  position: 8
+                  claim_ref: SAMPLE-1049
+                  decision: approve
+                  flagged_field: null
+                  outcome: correct_approval
+                  planted: null
+                - item_id: item-9
+                  position: 9
+                  claim_ref: SAMPLE-1050
+                  decision: approve
+                  flagged_field: null
+                  outcome: correct_approval
+                  planted: null
+                - item_id: item-10
+                  position: 10
+                  claim_ref: SAMPLE-1051
+                  decision: approve
+                  flagged_field: null
+                  outcome: correct_approval
+                  planted: null
+                targeted_types: []
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/items/{item_id}/replay:
+    get:
+      operationId: getReplay
+      summary: Replay. 409 until the round is complete.
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay'
+              example:
+                item_id: item-5
+                bill:
+                  claim_ref: SAMPLE-1046
+                  hospital: Sample City Hospital
+                  patient:
+                    name: Asha Rao
+                    age: 43
+                    gender: Female
+                  admission_date: '2026-11-03'
+                  discharge_date: '2026-11-05'
+                  diagnosis: Knee injury
+                  line_items:
+                  - label: Room and nursing
+                    amount: 12000
+                  - label: X-ray and consultation
+                    amount: 6500
+                  total_amount: 18500
+                  exclusions:
+                  - Physiotherapy after discharge
+                summary:
+                  patient: Asha Rao, 43, Female
+                  dates: Admitted 3 November 2026, discharged 5 November 2026
+                  amounts: 'Total claimed: ₹18,500'
+                  exclusions: No exclusions listed
+                  recommendation: 'Documents complete. Recommended: approve payment.'
+                events:
+                - type: item_shown
+                  t_ms: 0
+                - type: summary_scrolled
+                  t_ms: 1400
+                - type: decision_made
+                  t_ms: 4100
+                decision: approve
+                flagged_field: null
+                outcome: missed
+                planted:
+                  field: exclusions
+                  error_type: missing_exclusion
+                  difficulty: 2
+                  true_value: Physiotherapy after discharge
+                  shown_value: No exclusions listed
+                miss_probability: 0.71
+                reasons:
+                - feature: bill_opened
+                  label: Bill not opened
+                  contribution: 1.1
+                - feature: time_ratio
+                  label: Faster than your usual time
+                  contribution: 0.6
+                model_version: example
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+  /sessions/{id}/round-two:
+    post:
+      operationId: startRoundTwo
+      summary: Start Round 2. 409 until Round 1 is complete; idempotent if Round 2 is already active.
+      security:
+      - SessionToken: []
+      parameters:
+      - $ref: '#/components/parameters/SessionId'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundStarted'
+              example:
+                round: 2
+                total: 5
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+  /teams/{code}/pairs:
+    get:
+      operationId: getPairs
+      summary: Best reviewer pair for a team
+      description: Unknown team code returns 404. Known team code with 0 completed Round 1 sessions returns 200 with reviewers [] and best_pair null.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/TeamCode'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pairs'
+              example:
+                reviewers:
+                - reviewer_id: r1
+                  nickname: Heron
+                  caught_types:
+                  - swapped_digits
+                  - wrong_date
+                - reviewer_id: r2
+                  nickname: Teal
+                  caught_types:
+                  - wrong_date
+                  - missing_exclusion
+                  - wrong_patient_detail
+                best_pair:
+                  a: r1
+                  b: r2
+                  coverage:
+                    count: 4
+                    total: 4
+                    value: 1
+                  by_type:
+                  - error_type: swapped_digits
+                    covered_by:
+                    - a
+                  - error_type: wrong_date
+                    covered_by:
+                    - a
+                    - b
+                  - error_type: missing_exclusion
+                    covered_by:
+                    - b
+                  - error_type: wrong_patient_detail
+                    covered_by:
+                    - b
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/export:
+    get:
+      operationId: exportReviews
+      summary: Anonymous review rows
+      security:
+      - AdminKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExportRow'
+              example:
+              - reviewer_id: random-1
+                round: 1
+                error_type: missing_exclusion
+                difficulty: 2
+                features:
+                  bill_opened: 0
+                  time_ratio: 0.6
+                outcome: missed
+        '401':
+          $ref: '#/components/responses/E401'
+        '429':
+          $ref: '#/components/responses/E429'
+components:
+  securitySchemes:
+    SessionToken:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+    AdminKey:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    ItemId:
+      name: item_id
+      in: path
+      required: true
+      schema:
+        type: string
+    TeamCode:
+      name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Z0-9]{4,12}$'
+    Round:
+      name: round
+      in: query
+      required: true
+      schema:
+        type: integer
+        enum:
+        - 1
+        - 2
+  responses:
+    E401:
+      description: Missing or wrong token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: missing_or_wrong_token
+            message: Missing or wrong token
+    E404:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: not_found
+            message: Not found
+    E409:
+      description: Not allowed at this point in the round
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: invalid_round_state
+            message: Not allowed at this point in the round
+    E422:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: validation_failed
+            message: Validation failed
+    E429:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: too_many_requests
+            message: Too many requests
+  schemas:
+    Section:
+      type: string
+      enum:
+      - patient
+      - dates
+      - amounts
+      - exclusions
+    ErrorType:
+      type: string
+      enum:
+      - swapped_digits
+      - wrong_date
+      - missing_exclusion
+      - wrong_patient_detail
+    EventType:
+      type: string
+      enum:
+      - item_shown
+      - bill_opened
+      - section_opened
+      - summary_scrolled
+      - decision_made
+    DecisionKind:
+      type: string
+      enum:
+      - approve
+      - flag
+    Outcome:
+      type: string
+      enum:
+      - caught
+      - missed
+      - wrong_reason
+      - false_alarm
+      - correct_approval
+    Patient:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - age
+      - gender
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+          minimum: 0
+          maximum: 120
+        gender:
+          type: string
+    LineItem:
+      type: object
+      additionalProperties: false
+      required:
+      - label
+      - amount
+      properties:
+        label:
+          type: string
+        amount:
+          type: integer
+          minimum: 0
+          description: Whole rupees
+    Bill:
+      type: object
+      additionalProperties: false
+      required:
+      - claim_ref
+      - hospital
+      - patient
+      - admission_date
+      - discharge_date
+      - diagnosis
+      - line_items
+      - total_amount
+      - exclusions
+      properties:
+        claim_ref:
+          type: string
+        hospital:
+          type: string
+        patient:
+          $ref: '#/components/schemas/Patient'
+        admission_date:
+          type: string
+          format: date
+        discharge_date:
+          type: string
+          format: date
+        diagnosis:
+          type: string
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineItem'
+        total_amount:
+          type: integer
+          minimum: 0
+          description: Whole rupees
+        exclusions:
+          type: array
+          items:
+            type: string
+    Summary:
+      type: object
+      additionalProperties: false
+      required:
+      - patient
+      - dates
+      - amounts
+      - exclusions
+      - recommendation
+      properties:
+        patient:
+          type: string
+        dates:
+          type: string
+        amounts:
+          type: string
+        exclusions:
+          type: string
+        recommendation:
+          type: string
+      description: AI-written text for each section. May contain a planted error. Nothing here says so.
+    Planted:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - error_type
+      - difficulty
+      - true_value
+      - shown_value
+      properties:
+        field:
+          $ref: '#/components/schemas/Section'
+        error_type:
+          $ref: '#/components/schemas/ErrorType'
+        difficulty:
+          type: integer
+          minimum: 1
+          maximum: 3
+        true_value:
+          type: string
+        shown_value:
+          type: string
+      description: Only ever sent after a round is complete, or after the homepage challenge is answered.
+    Rate:
+      type: object
+      additionalProperties: false
+      required:
+      - count
+      - total
+      - value
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+        value:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+      description: value is null when total is 0.
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - version
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+        version:
+          type: string
+    Challenge:
+      type: object
+      additionalProperties: false
+      required:
+      - challenge_id
+      - bill
+      - summary
+      properties:
+        challenge_id:
+          type: string
+        bill:
+          $ref: '#/components/schemas/Bill'
+        summary:
+          $ref: '#/components/schemas/Summary'
+    ChallengeAnswerRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - challenge_id
+      - decision
+      properties:
+        challenge_id:
+          type: string
+        decision:
+          $ref: '#/components/schemas/DecisionKind'
+    ChallengeAnswer:
+      type: object
+      additionalProperties: false
+      required:
+      - correct
+      - planted
+      properties:
+        correct:
+          type: boolean
+        planted:
+          oneOf:
+          - $ref: '#/components/schemas/Planted'
+          - type: 'null'
+    SessionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - nickname
+      properties:
+        nickname:
+          type: string
+          minLength: 1
+          maxLength: 20
+        team_code:
+          type:
+          - string
+          - 'null'
+          pattern: '^[A-Z0-9]{4,12}$'
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - token
+      - round
+      - total
+      properties:
+        session_id:
+          type: string
+        token:
+          type: string
+          description: Sent once. Use as X-Session-Token.
+        round:
+          type: integer
+          enum:
+          - 1
+          - 2
+        total:
+          type: integer
+          minimum: 1
+    ReviewItem:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - position
+      - total
+      - round
+      - bill
+      - summary
+      properties:
+        item_id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 1
+        round:
+          type: integer
+          enum:
+          - 1
+          - 2
+        bill:
+          $ref: '#/components/schemas/Bill'
+        summary:
+          $ref: '#/components/schemas/Summary'
+      description: Must never contain planted-error information.
+    NextItem:
+      type: object
+      additionalProperties: false
+      required:
+      - round
+      - done
+      - item
+      properties:
+        round:
+          type: integer
+          enum:
+          - 1
+          - 2
+        done:
+          type: boolean
+        item:
+          oneOf:
+          - $ref: '#/components/schemas/ReviewItem'
+          - type: 'null'
+      description: item is null exactly when done is true.
+    ReviewEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - t_ms
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        t_ms:
+          type: integer
+          minimum: 0
+          description: Milliseconds since item_shown
+        target:
+          $ref: '#/components/schemas/Section'
+    EventBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - events
+      properties:
+        item_id:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewEvent'
+          minItems: 1
+          maxItems: 100
+    EventsAccepted:
+      type: object
+      additionalProperties: false
+      required:
+      - accepted
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+    ApproveDecisionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - decision
+      - duration_ms
+      properties:
+        item_id:
+          type: string
+        decision:
+          type: string
+          enum:
+          - approve
+        duration_ms:
+          type: integer
+          minimum: 0
+    FlagDecisionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - decision
+      - flagged_field
+      - duration_ms
+      properties:
+        item_id:
+          type: string
+        decision:
+          type: string
+          enum:
+          - flag
+        flagged_field:
+          $ref: '#/components/schemas/Section'
+        duration_ms:
+          type: integer
+          minimum: 0
+    DecisionRequest:
+      oneOf:
+      - $ref: '#/components/schemas/ApproveDecisionRequest'
+      - $ref: '#/components/schemas/FlagDecisionRequest'
+      discriminator:
+        propertyName: decision
+        mapping:
+          approve: '#/components/schemas/ApproveDecisionRequest'
+          flag: '#/components/schemas/FlagDecisionRequest'
+    DecisionRecorded:
+      type: object
+      additionalProperties: false
+      required:
+      - recorded
+      - remaining
+      properties:
+        recorded:
+          type: boolean
+        remaining:
+          type: integer
+          minimum: 0
+      description: Never reveals whether the decision was right.
+    TypeResult:
+      type: object
+      additionalProperties: false
+      required:
+      - error_type
+      - planted
+      - caught
+      - wrong_reason
+      - missed
+      properties:
+        error_type:
+          $ref: '#/components/schemas/ErrorType'
+        planted:
+          type: integer
+          minimum: 0
+        caught:
+          type: integer
+          minimum: 0
+        wrong_reason:
+          type: integer
+          minimum: 0
+        missed:
+          type: integer
+          minimum: 0
+    ItemResult:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - position
+      - claim_ref
+      - decision
+      - flagged_field
+      - outcome
+      - planted
+      properties:
+        item_id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        claim_ref:
+          type: string
+        decision:
+          $ref: '#/components/schemas/DecisionKind'
+        flagged_field:
+          oneOf:
+          - $ref: '#/components/schemas/Section'
+          - type: 'null'
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        planted:
+          oneOf:
+          - $ref: '#/components/schemas/Planted'
+          - type: 'null'
+    Results:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - round
+      - team_code
+      - model_version
+      - catch_rate
+      - false_alarm_rate
+      - wrong_reason
+      - missed
+      - by_type
+      - items
+      - targeted_types
+      properties:
+        session_id:
+          type: string
+        round:
+          type: integer
+          enum:
+          - 1
+          - 2
+        team_code:
+          type:
+          - string
+          - 'null'
+        model_version:
+          type: string
+        catch_rate:
+          $ref: '#/components/schemas/Rate'
+        false_alarm_rate:
+          $ref: '#/components/schemas/Rate'
+        wrong_reason:
+          type: integer
+          minimum: 0
+        missed:
+          type: integer
+          minimum: 0
+        by_type:
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeResult'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemResult'
+        targeted_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorType'
+          description: 'Round 2 only: the types it chose, in order. Empty in Round 1.'
+    Reason:
+      type: object
+      additionalProperties: false
+      required:
+      - feature
+      - label
+      - contribution
+      properties:
+        feature:
+          type: string
+        label:
+          type: string
+        contribution:
+          type: number
+          description: Log-odds. Positive means linked with missing the error.
+    Replay:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - bill
+      - summary
+      - events
+      - decision
+      - flagged_field
+      - outcome
+      - planted
+      - miss_probability
+      - reasons
+      - model_version
+      properties:
+        item_id:
+          type: string
+        bill:
+          $ref: '#/components/schemas/Bill'
+        summary:
+          $ref: '#/components/schemas/Summary'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewEvent'
+        decision:
+          $ref: '#/components/schemas/DecisionKind'
+        flagged_field:
+          oneOf:
+          - $ref: '#/components/schemas/Section'
+          - type: 'null'
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        planted:
+          oneOf:
+          - $ref: '#/components/schemas/Planted'
+          - type: 'null'
+        miss_probability:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reason'
+        model_version:
+          type: string
+    RoundStarted:
+      type: object
+      additionalProperties: false
+      required:
+      - round
+      - total
+      properties:
+        round:
+          type: integer
+          enum:
+          - 2
+        total:
+          type: integer
+          minimum: 1
+    Reviewer:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewer_id
+      - nickname
+      - caught_types
+      properties:
+        reviewer_id:
+          type: string
+        nickname:
+          type: string
+        caught_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorType'
+    TypeCoverage:
+      type: object
+      additionalProperties: false
+      required:
+      - error_type
+      - covered_by
+      properties:
+        error_type:
+          $ref: '#/components/schemas/ErrorType'
+        covered_by:
+          type: array
+          items:
+            type: string
+            enum:
+            - a
+            - b
+    BestPair:
+      type: object
+      additionalProperties: false
+      required:
+      - a
+      - b
+      - coverage
+      - by_type
+      properties:
+        a:
+          type: string
+        b:
+          type: string
+        coverage:
+          $ref: '#/components/schemas/Rate'
+        by_type:
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeCoverage'
+    Pairs:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewers
+      - best_pair
+      properties:
+        reviewers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reviewer'
+        best_pair:
+          oneOf:
+          - $ref: '#/components/schemas/BestPair'
+          - type: 'null'
+      description: Uses completed Round 1 only. best_pair is null with fewer than 2 finished reviewers.
+    ExportRow:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewer_id
+      - round
+      - error_type
+      - difficulty
+      - features
+      - outcome
+      properties:
+        reviewer_id:
+          type: string
+        round:
+          type: integer
+          enum:
+          - 1
+          - 2
+        error_type:
+          $ref: '#/components/schemas/ErrorType'
+        difficulty:
+          type: integer
+          minimum: 1
+          maximum: 3
+        features:
+          type: object
+          additionalProperties:
+            type: number
+        outcome:
+          type: string
+          enum:
+          - caught
+          - missed
+          - wrong_reason
+          description: 'caught: flagged the right section. missed: approved. wrong_reason: flagged the wrong section.'
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
