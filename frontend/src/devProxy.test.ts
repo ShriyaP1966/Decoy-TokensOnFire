@@ -51,6 +51,9 @@ describe('vite.config: the proxy exists only for the dev server', () => {
   });
 
   it('the dev server has no proxy when it is not set', async () => {
+    // Vite also reads frontend/.env.local, which a developer fills in to run against the real backend.
+    // An empty value in the process environment wins over that file, so this test does not depend on it.
+    process.env.DEV_API_PROXY_TARGET = '';
     const cfg = await configFor({ command: 'serve', mode: 'development' });
     expect(cfg.server.proxy).toBeUndefined();
   });
