@@ -1,0 +1,135 @@
+/*
+  Lagoon theme tokens. One file, light and dark.
+  Dark follows the system unless the user picks a theme (data-theme on <html>).
+
+  Amber (--planted) is ONLY for planted errors and the bird's beak.
+  Caught / missed are always paired with a word or icon, never colour alone.
+*/
+:root {
+  color-scheme: light;
+
+  --page: #eff5f4;
+  --surface: #ffffff;
+  --surface-2: #f6faf9;
+  --text: #12303a;
+  --text-muted: #3b5159;
+  --border: #cfdddc;
+  --border-soft: #e2eceb;
+
+  --brand: #0e6b70;
+  --brand-strong: #0a5559;
+  --on-brand: #ffffff;
+  --brand-soft: #d9ecec;
+  --track: #cfdddc;
+
+  --planted: #e9a21b;
+  --planted-soft: #faefd3;
+  --on-planted: #12303a;
+
+  --caught: #1d6b45;
+  --caught-soft: #e1f0e8;
+  --missed: #a83225;
+  --missed-soft: #f8e5e2;
+
+  --focus: #0e6b70;
+  --sidebar: #12303a;
+  --sidebar-text: #c5d9da;
+  --sidebar-active: #0e6b70;
+
+  --bird-body: #0e6b70;
+  --bird-head: #12303a;
+  --bird-eye: #ffffff;
+  --water: #bfdcdc;
+
+  --shadow: 0 1px 2px rgb(18 48 58 / 8%), 0 6px 20px rgb(18 48 58 / 6%);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #0c1d22;
+  --surface: #12272d;
+  --surface-2: #163038;
+  --text: #e8f1f1;
+  --text-muted: #a9c3c6;
+  --border: #2b4a52;
+  --border-soft: #213b42;
+
+  --brand: #4db6b5;
+  --brand-strong: #7dcfce;
+  --on-brand: #0c1d22;
+  --brand-soft: #1a3d42;
+  --track: #2b4a52;
+
+  --planted: #f0b23c;
+  --planted-soft: #3a2f14;
+  --on-planted: #0c1d22;
+
+  --caught: #74bc98;
+  --caught-soft: #153326;
+  --missed: #ff8f7d;
+  --missed-soft: #3d1c18;
+
+  --focus: #7dcfce;
+  --sidebar: #0a171b;
+  --sidebar-text: #a9c3c6;
+  --sidebar-active: #4db6b5;
+
+  --bird-body: #4db6b5;
+  --bird-head: #e8f1f1;
+  --bird-eye: #0c1d22;
+  --water: #1d4a52;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --page: #0c1d22;
+    --surface: #12272d;
+    --surface-2: #163038;
+    --text: #e8f1f1;
+    --text-muted: #a9c3c6;
+    --border: #2b4a52;
+    --border-soft: #213b42;
+
+    --brand: #4db6b5;
+    --brand-strong: #7dcfce;
+    --on-brand: #0c1d22;
+    --brand-soft: #1a3d42;
+    --track: #2b4a52;
+
+    --planted: #f0b23c;
+    --planted-soft: #3a2f14;
+    --on-planted: #0c1d22;
+
+    --caught: #74bc98;
+    --caught-soft: #153326;
+    --missed: #ff8f7d;
+    --missed-soft: #3d1c18;
+
+    --focus: #7dcfce;
+    --sidebar: #0a171b;
+    --sidebar-text: #a9c3c6;
+    --sidebar-active: #4db6b5;
+
+    --bird-body: #4db6b5;
+    --bird-head: #e8f1f1;
+    --bird-eye: #0c1d22;
+    --water: #1d4a52;
+
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
+  }
+}
+
+/* The logo on the dark sidebar always uses the dark-mode bird. */
+.bird--on-dark {
+  --bird-body: #4db6b5;
+  --bird-head: #e8f1f1;
+  --bird-eye: #0c1d22;
+}
