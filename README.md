@@ -199,4 +199,14 @@ More frontend detail is in [`frontend/README.md`](frontend/README.md) and backen
 
 ## Team
 
-**TOKENS ON FIRE:** Shriya Patil (frontend), with Suhani and Tejas (AI engine and backend).
+**TOKENS ON FIRE**
+
+| Member | Role |
+|---|---|
+| [Shriya Patil](https://github.com/ShriyaP1966) | Team lead, frontend |
+| [Suhani Bhuia](https://github.com/cortexforge-suhani) | AI engine and model |
+| [Tejas Mane](https://github.com/tejasec) | Backend and API |
+
+## License
+
+Released under the [MIT License](LICENSE).
