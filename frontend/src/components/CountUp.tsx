@@ -29,7 +29,8 @@ export function CountUp({ text }: { text: string }) {
     let raf = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / COUNT_UP_MS);
+      // The first frame can be stamped slightly before `start`, so keep t inside 0 to 1.
+      const t = Math.min(1, Math.max(0, (now - start) / COUNT_UP_MS));
       if (t >= 1) {
         setFrame(null);
         return;
