@@ -1,6 +1,8 @@
-"""Tests for real decoy-engine wiring, stub explain(), and idempotent claim seeding."""
+"""Tests for real decoy-engine wiring, explain(), and idempotent claim seeding."""
 
 import copy
+
+import pytest
 
 from app.config import Settings
 from app.db import Base, create_db_engine, create_session_factory
@@ -65,7 +67,7 @@ def test_real_plant_never_mutates_input_and_covers_all_error_types() -> None:
             assert shown_summary[parsed.field] != row["genuine_summary"][parsed.field]
 
 
-def test_real_choose_next_and_best_pair_plus_stub_explain() -> None:
+def test_real_choose_next_and_best_pair_plus_real_explain() -> None:
     type_stats = {
         "swapped_digits": {
             "caught": 1,
@@ -100,7 +102,6 @@ def test_real_choose_next_and_best_pair_plus_stub_explain() -> None:
     assert chosen_type in ALL_ERROR_TYPES
     assert chosen_diff in (1, 2, 3)
 
-    # explain() remains a stub returning model_version="stub" until trained model PR lands.
     probability, reasons, version = explain(
         {
             "bill_opened": 0,
@@ -112,9 +113,27 @@ def test_real_choose_next_and_best_pair_plus_stub_explain() -> None:
             "difficulty": 2,
         }
     )
-    assert version == MODEL_VERSION == "stub"
+    assert version == MODEL_VERSION == "sim-1.0"
     assert 0.0 <= probability <= 1.0
-    assert reasons
+    assert 1 <= len(reasons) <= 3
+    for reason in reasons:
+        assert isinstance(reason["feature"], str) and reason["feature"]
+        assert isinstance(reason["label"], str) and reason["label"]
+        assert isinstance(reason["contribution"], (int, float))
+
+    with pytest.raises(ValueError, match="Forbidden model features"):
+        explain(
+            {
+                "bill_opened": 0,
+                "target_section_opened": 0,
+                "time_ratio": 0.5,
+                "position": 1,
+                "approvals_streak": 0,
+                "error_type": "missing_exclusion",
+                "difficulty": 2,
+                "decision": "approve",
+            }
+        )
 
     assert best_pair([]) is None
     assert (
