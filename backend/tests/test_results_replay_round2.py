@@ -218,7 +218,7 @@ def test_full_round_one_fifty_percent_results_replay_and_round_two_flow(
     assert parsed1.session_id == session.session_id
     assert parsed1.round == 1
     assert parsed1.team_code == "FIRE1"
-    assert parsed1.model_version == "stub"
+    assert parsed1.model_version == "sim-1.0"
     assert (parsed1.catch_rate.count, parsed1.catch_rate.total, parsed1.catch_rate.value) == (
         2,
         4,
@@ -251,7 +251,7 @@ def test_full_round_one_fifty_percent_results_replay_and_round_two_flow(
     assert parsed_gen.planted is None
     assert parsed_gen.miss_probability is None
     assert parsed_gen.reasons == []
-    assert parsed_gen.model_version == "stub"
+    assert parsed_gen.model_version == "sim-1.0"
 
     # Planted claim replay -> raw JSON keeps target when set, omits target when absent.
     rep_planted = client.get(
@@ -270,8 +270,8 @@ def test_full_round_one_fifty_percent_results_replay_and_round_two_flow(
     assert parsed_planted.planted is not None
     assert parsed_planted.miss_probability is not None
     assert 0.0 <= parsed_planted.miss_probability <= 1.0
-    assert parsed_planted.model_version == "stub"
-    assert len(parsed_planted.reasons) >= 1
+    assert parsed_planted.model_version == "sim-1.0"
+    assert 1 <= len(parsed_planted.reasons) <= 3
 
     # Round 2 start is idempotent (calling twice creates exactly 5 items).
     r2_first = client.post(f"/api/v1/sessions/{session.session_id}/round-two", headers=headers)
@@ -323,6 +323,7 @@ def test_full_round_one_fifty_percent_results_replay_and_round_two_flow(
     assert res2.status_code == 200
     parsed2 = Results.model_validate(res2.json())
     assert parsed2.round == 2
+    assert parsed2.model_version == "sim-1.0"
     assert len(parsed2.targeted_types) == 3
     assert [row.error_type for row in parsed2.by_type] == list(ALL_ERROR_TYPES)
     assert any(row.planted == 0 for row in parsed2.by_type)
