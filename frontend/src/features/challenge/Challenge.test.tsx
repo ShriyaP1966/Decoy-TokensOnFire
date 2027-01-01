@@ -121,7 +121,7 @@ describe('homepage challenge', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
     await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
     const result = await screen.findByTestId('challenge-result');
-    expect(result).toHaveTextContent('Missed. The bill says 2026-01-02 but the AI wrote 2026-02-01.');
+    expect(result).toHaveTextContent('Missed. The bill says 2 January 2026 but the AI wrote 1 February 2026.');
     expect(result).not.toHaveTextContent('left out');
   });
 

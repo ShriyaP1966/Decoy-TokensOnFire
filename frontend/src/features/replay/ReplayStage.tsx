@@ -1,8 +1,9 @@
 import { useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Replay, Section } from '../../api/types';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Planted, Replay, Section } from '../../api/types';
 import { SECTIONS } from '../../api/types';
 import { formatDate, formatRupees, formatSeconds, SECTION_LABEL } from '../../lib/format';
+import { findPlanted, markedParts } from '../../lib/summaryText';
 import {
   anchorFor,
   cursorAt,
@@ -26,19 +27,24 @@ function BillSectionBody({ replay, section }: { replay: Replay; section: Section
     case 'amounts':
       return `Total ${formatRupees(bill.total_amount)}`;
     case 'exclusions':
-      return bill.exclusions.length ? bill.exclusions.join('; ') : 'No exclusions listed';
+      return bill.exclusions.length ? bill.exclusions.join(', ') : 'No exclusions listed';
   }
 }
 
-/** Highlights the planted wording inside the summary text (amber plus the words "Planted error"). */
-function Marked({ text, needle }: { text: string; needle: string | null }) {
-  if (!needle || !text.includes(needle)) return <>{text}</>;
-  const i = text.indexOf(needle);
+/** Highlights exactly the planted value inside the summary text (amber plus the words "Planted error"). Dates read in long form. */
+function Marked({ text, planted }: { text: string; planted: Planted | null }) {
+  const parts = markedParts(text, findPlanted(text, planted));
   return (
     <>
-      {text.slice(0, i)}
-      <mark className="planted-mark">{needle}</mark>
-      {text.slice(i + needle.length)}
+      {parts.map((p, i) =>
+        p.marked ? (
+          <mark key={i} className="planted-mark">
+            {p.text}
+          </mark>
+        ) : (
+          <Fragment key={i}>{p.text}</Fragment>
+        ),
+      )}
     </>
   );
 }
@@ -164,7 +170,7 @@ export function ReplayStage({ replay }: { replay: Replay }) {
                 <li key={s} className={`${isPlanted ? 'is-planted' : ''}${picked ? ' is-picked' : ''}`.trim()}>
                   <span className="stage__label">{SECTION_LABEL[s]}</span>
                   <span className="stage__value">
-                    <Marked text={replay.summary[s]} needle={isPlanted ? planted.shown_value : null} />
+                    <Marked text={replay.summary[s]} planted={isPlanted ? planted : null} />
                     {isPlanted && <span className="planted-tag">Planted error</span>}
                     {picked && <span className="picked-tag">You flagged this</span>}
                   </span>

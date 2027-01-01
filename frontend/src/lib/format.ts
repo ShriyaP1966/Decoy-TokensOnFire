@@ -47,6 +47,17 @@ export function formatPercent(value: number | null): string {
   return `${pct}%`;
 }
 
+/**
+ * A model's estimate as a percentage that is never exactly 0% or 100%, because a model is never that sure:
+ * 0.5 -> "50%", 0.003 or 0 -> "under 1%", 0.997 or 1 -> "over 99%".
+ */
+export function formatEstimate(value: number): string {
+  const pct = Math.round(value * 100);
+  if (pct <= 0) return 'under 1%';
+  if (pct >= 100) return 'over 99%';
+  return `${pct}%`;
+}
+
 /** { count: 2, total: 4, value: 0.5 } -> "2 of 4 (50%)". A rate with no total reads "0 of 0 (no data)". */
 export function formatRate(rate: Rate): string {
   if (rate.value === null) return `${rate.count} of ${rate.total} (no data)`;

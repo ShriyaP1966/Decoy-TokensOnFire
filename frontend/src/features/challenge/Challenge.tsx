@@ -1,14 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/endpoints';
 import { isServerUnavailable } from '../../api/errors';
-import type { Bill, ChallengeAnswer, DecisionKind, Summary } from '../../api/types';
+import type { Bill, ChallengeAnswer, DecisionKind, Planted, Section, Summary } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { SERVER_UNAVAILABLE } from '../../lib/serverStatus';
-import { formatDate, formatRupees, splitAmount } from '../../lib/format';
+import { formatDate, formatRupees } from '../../lib/format';
 import { moneyImpact, moneySentence } from '../../lib/insights';
 import { PlantedWording } from '../../lib/plantedWording';
+import { findPlanted, findTotal, markedParts, readAmounts } from '../../lib/summaryText';
 import { useCountdown } from '../../lib/hooks';
 import { AmountSwap } from './AmountSwap';
 
@@ -26,56 +27,134 @@ export function Challenge() {
   );
 }
 
+/** One labelled row. The bill and the summary use the same four labels in the same order. */
+function CompareRow({ label, planted, children }: { label: string; planted?: boolean; children: ReactNode }) {
+  return (
+    <div className="compare__row">
+      <dt>{label}</dt>
+      <dd>
+        {children}
+        {planted && (
+          <>
+            {' '}
+            <span className="planted-tag">Planted error</span>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+/** Text with the planted part (if any) highlighted. Long dates are display only. */
+function MarkedText({ text, range }: { text: string; range: [number, number] | null }) {
+  const parts = markedParts(text, range);
+  if (parts.length === 0) return <span aria-label="nothing listed">—</span>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.marked ? (
+          <mark key={i} className="planted-mark">
+            {p.text}
+          </mark>
+        ) : (
+          <Fragment key={i}>{p.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 function BillColumn({ bill }: { bill: Bill }) {
   return (
     <section className="pane" aria-labelledby="ch-bill">
       <h2 className="h3" id="ch-bill">
         Hospital bill
       </h2>
-      <div className="pane__lines">
-        <div>{bill.claim_ref}</div>
-        <div>
+      <p className="muted pane__meta">
+        {bill.claim_ref} · {bill.diagnosis}
+      </p>
+      <dl className="compare">
+        <CompareRow label="Patient">
           {bill.patient.name}, {bill.patient.age}, {bill.patient.gender}
-        </div>
-        <div>{bill.diagnosis}</div>
-        <div>
+        </CompareRow>
+        <CompareRow label="Dates">
           {formatDate(bill.admission_date)} to {formatDate(bill.discharge_date)}
-        </div>
-        <div>{bill.exclusions.length ? `Not covered: ${bill.exclusions.join('; ')}` : 'No exclusions'}</div>
-      </div>
-      <div className="amount-row">
-        <span className="muted">Total</span>
-        <span className="amount">{formatRupees(bill.total_amount)}</span>
-      </div>
+        </CompareRow>
+        <CompareRow label="Not covered">{bill.exclusions.length ? bill.exclusions.join(', ') : 'Nothing listed'}</CompareRow>
+        <CompareRow label="Total">
+          <span className="amount">{formatRupees(bill.total_amount)}</span>
+          <span className="compare__detail">
+            {bill.line_items.map((i) => `${i.label} ${formatRupees(i.amount)}`).join(' · ')}
+          </span>
+        </CompareRow>
+      </dl>
     </section>
   );
 }
 
-function SummaryColumn({ summary, truth, highlight }: { summary: Summary; truth?: string; highlight: boolean }) {
-  const { before, amount, after } = splitAmount(summary.amounts);
+function overlaps(a: [number, number] | null, b: [number, number]): boolean {
+  return !!a && a[0] < b[1] && a[1] > b[0];
+}
+
+/** The summary's amounts: its Total as the big number, every other amount in normal text. */
+function SummaryTotal({ summary, planted }: { summary: Summary; planted: Planted | null }) {
+  const text = summary.amounts;
+  const range = planted?.field === 'amounts' ? findPlanted(text, planted) : null;
+  const entries = readAmounts(text);
+  const total = findTotal(entries);
+  if (!total) {
+    // No labelled total to pick out: show the text as written, without guessing which number is the total.
+    return <MarkedText text={text} range={range} />;
+  }
+  const others = entries.filter((e) => e !== total);
+  const totalMarked = overlaps(range, total.range);
+  return (
+    <>
+      {totalMarked ? (
+        <mark className="planted-mark planted-mark--big">
+          <AmountSwap shown={total.amount} truth={planted?.true_value} />
+        </mark>
+      ) : (
+        <span className="amount">{total.amount}</span>
+      )}
+      {others.length > 0 && (
+        <span className="compare__detail">
+          {others.map((e, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' · '}
+              {e.label ? `${e.label} ` : ''}
+              {overlaps(range, e.range) ? <mark className="planted-mark">{e.amount}</mark> : e.amount}
+            </Fragment>
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** `planted` is given only after the answer. Before that nothing in the summary is marked. */
+function SummaryColumn({ summary, planted }: { summary: Summary; planted: Planted | null }) {
+  const rangeFor = (field: Section) => (planted?.field === field ? findPlanted(summary[field], planted) : null);
   return (
     <section className="pane" aria-labelledby="ch-summary">
       <h2 className="h3" id="ch-summary">
         AI summary
       </h2>
-      <div className="pane__lines">
-        <div>{summary.patient}</div>
-        <div>{summary.dates}</div>
-        <div>{summary.exclusions}</div>
-        <div>{summary.recommendation}</div>
-      </div>
-      <div className="amount-row">
-        <span className="muted">{before || 'Total'}</span>
-        {amount ? (
-          <span className={highlight ? 'planted-mark' : undefined}>
-            <AmountSwap shown={amount} truth={truth} />
-          </span>
-        ) : (
-          <span className="amount">{summary.amounts}</span>
-        )}
-        {after && <span className="muted">{after}</span>}
-        {highlight && <span className="planted-tag">Planted error</span>}
-      </div>
+      <p className="muted pane__meta">{summary.recommendation}</p>
+      <dl className="compare">
+        <CompareRow label="Patient" planted={planted?.field === 'patient'}>
+          <MarkedText text={summary.patient} range={rangeFor('patient')} />
+        </CompareRow>
+        <CompareRow label="Dates" planted={planted?.field === 'dates'}>
+          <MarkedText text={summary.dates} range={rangeFor('dates')} />
+        </CompareRow>
+        <CompareRow label="Not covered" planted={planted?.field === 'exclusions'}>
+          <MarkedText text={summary.exclusions} range={rangeFor('exclusions')} />
+        </CompareRow>
+        <CompareRow label="Total" planted={planted?.field === 'amounts'}>
+          <SummaryTotal summary={summary} planted={planted} />
+        </CompareRow>
+      </dl>
     </section>
   );
 }
@@ -184,11 +263,7 @@ function ChallengeCard({ challengeId, bill, summary }: { challengeId: string; bi
       {showContent ? (
         <div className="challenge__panes">
           <BillColumn bill={bill} />
-          <SummaryColumn
-            summary={summary}
-            truth={answer?.planted?.true_value}
-            highlight={phase === 'answered' && !!answer?.planted}
-          />
+          <SummaryColumn summary={summary} planted={phase === 'answered' ? (answer?.planted ?? null) : null} />
         </div>
       ) : (
         <div className="challenge__ghost" data-testid="challenge-cover">

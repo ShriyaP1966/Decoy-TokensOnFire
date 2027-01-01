@@ -64,13 +64,18 @@ export function billOf(c: BaseClaim): Bill {
   };
 }
 
+/**
+ * The summary in the same shape as the real claims: every amount with its label and a final "Total", dates as ISO
+ * dates, patient as "Name, age, Gender", exclusions separated by commas.
+ */
 export function genuineSummary(c: BaseClaim): Summary {
+  const amounts = [...c.lineItems.map((i) => `${i.label}: ${rupees(i.amount)}`), `Total: ${rupees(totalOf(c))}`].join(', ');
   return {
     patient: `${c.patient.name}, ${c.patient.age}, ${c.patient.gender}`,
-    dates: `Admitted ${longDate(c.admission)}, discharged ${longDate(c.discharge)}`,
-    amounts: `Total claimed: ${rupees(totalOf(c))}`,
-    exclusions: c.exclusions.length ? `Not covered: ${c.exclusions.join('; ')}` : 'No exclusions listed',
-    recommendation: 'Documents complete. Recommended: approve payment.',
+    dates: `${c.admission} to ${c.discharge}`,
+    amounts,
+    exclusions: c.exclusions.join(', '),
+    recommendation: 'Review the claim against the policy.',
   };
 }
 
@@ -102,11 +107,12 @@ export function plant(c: BaseClaim, type: ErrorType, difficulty: number): PlantR
   const base = genuineSummary(c);
   switch (type) {
     case 'swapped_digits': {
+      // Only the Total changes. The other amounts stay as they are.
       const total = totalOf(c);
       const shown = swapDigits(total, difficulty);
       if (shown === total) return null;
       return {
-        summary: { ...base, amounts: `Total claimed: ${rupees(shown)}` },
+        summary: { ...base, amounts: base.amounts.replace(`Total: ${rupees(total)}`, `Total: ${rupees(shown)}`) },
         planted: {
           field: 'amounts',
           error_type: type,
@@ -117,51 +123,48 @@ export function plant(c: BaseClaim, type: ErrorType, difficulty: number): PlantR
       };
     }
     case 'wrong_date': {
-      const shiftDays = difficulty <= 1 ? 10 : difficulty >= 3 ? 1 : 5;
-      const wrong = addDays(c.discharge, shiftDays);
+      // The admission date is replaced by another date inside the stay.
+      const span = Math.max(1, Math.round((Date.parse(c.discharge) - Date.parse(c.admission)) / 86_400_000));
+      const shiftDays = difficulty <= 1 ? span : difficulty >= 3 ? 1 : Math.max(1, Math.ceil(span / 2));
+      const wrong = addDays(c.admission, shiftDays);
       return {
-        summary: {
-          ...base,
-          dates: `Admitted ${longDate(c.admission)}, discharged ${longDate(wrong)}`,
-        },
+        summary: { ...base, dates: base.dates.replace(c.admission, wrong) },
         planted: {
           field: 'dates',
           error_type: type,
           difficulty,
-          true_value: longDate(c.discharge),
-          shown_value: longDate(wrong),
+          true_value: c.admission,
+          shown_value: wrong,
         },
       };
     }
     case 'missing_exclusion': {
-      if (c.exclusions.length === 0) return null;
-      const dropOne = difficulty >= 3 && c.exclusions.length > 1;
-      const kept = dropOne ? c.exclusions.slice(1) : [];
+      if (c.exclusions.length < 2) return null;
+      const index = difficulty <= 1 ? 0 : difficulty >= 3 ? c.exclusions.length - 1 : Math.floor(c.exclusions.length / 2);
+      const kept = c.exclusions.filter((_, i) => i !== index);
+      const shown = kept.join(', ');
       return {
-        summary: {
-          ...base,
-          exclusions: kept.length ? `Not covered: ${kept.join('; ')}` : 'No exclusions listed',
-        },
+        summary: { ...base, exclusions: shown },
         planted: {
           field: 'exclusions',
           error_type: type,
           difficulty,
-          true_value: c.exclusions[0] as string,
-          shown_value: kept.length ? `Not covered: ${kept.join('; ')}` : 'No exclusions listed',
+          true_value: c.exclusions[index] as string,
+          shown_value: shown,
         },
       };
     }
     case 'wrong_patient_detail': {
       const { name, age, gender } = c.patient;
-      const wrongAge = age + (difficulty <= 1 ? 20 : difficulty >= 3 ? 1 : 10);
+      const wrongAge = age + (difficulty <= 1 ? 10 : difficulty >= 3 ? 1 : 3);
       return {
         summary: { ...base, patient: `${name}, ${wrongAge}, ${gender}` },
         planted: {
           field: 'patient' satisfies Section,
           error_type: type,
           difficulty,
-          true_value: `Age ${age}`,
-          shown_value: `Age ${wrongAge}`,
+          true_value: String(age),
+          shown_value: String(wrongAge),
         },
       };
     }
@@ -179,10 +182,11 @@ export const ROUND1_CLAIMS: BaseClaim[] = [
     discharge: '2026-11-05',
     diagnosis: 'Knee injury',
     lineItems: [
-      { label: 'Room and nursing', amount: 12000 },
+      { label: 'Room and nursing', amount: 9000 },
       { label: 'X-ray and consultation', amount: 6500 },
+      { label: 'Medicines', amount: 3000 },
     ],
-    exclusions: ['Physiotherapy after discharge'],
+    exclusions: ['Physiotherapy after discharge', 'Cosmetic treatment'],
   },
   {
     id: 'item-2',
@@ -240,7 +244,7 @@ export const ROUND1_CLAIMS: BaseClaim[] = [
       { label: 'Day-care procedure', amount: 38000 },
       { label: 'Consultation', amount: 1500 },
     ],
-    exclusions: ['Premium lens upgrade'],
+    exclusions: ['Premium lens upgrade', 'Non-prescribed supplements'],
   },
   {
     id: 'item-6',
@@ -312,7 +316,7 @@ export const ROUND1_CLAIMS: BaseClaim[] = [
       { label: 'Angiography', amount: 36000 },
       { label: 'Room (3 nights)', amount: 15000 },
     ],
-    exclusions: ['Cosmetic dental work'],
+    exclusions: ['Cosmetic dental work', 'Experimental treatment'],
   },
 ];
 
@@ -409,8 +413,9 @@ export const CHALLENGE_CLAIM: BaseClaim = {
   discharge: '2026-11-05',
   diagnosis: 'Knee injury',
   lineItems: [
-    { label: 'Room and nursing', amount: 12000 },
+    { label: 'Room and nursing', amount: 9000 },
     { label: 'X-ray and consultation', amount: 6500 },
+    { label: 'Medicines', amount: 3000 },
   ],
-  exclusions: ['Physiotherapy after discharge'],
+  exclusions: ['Physiotherapy after discharge', 'Cosmetic treatment'],
 };

@@ -77,12 +77,13 @@ describe('Round 2 reveal', () => {
   describe('when the backend only has its stand-in ("stub") model', () => {
     const stub = { ...round2, model_version: 'stub' };
 
-    it('never says it learned anything, and says the picks come from a stand-in rule', () => {
+    it('never says it learned anything, and says the picks come from the Round 1 results (not a stand-in rule)', () => {
       renderPage(<Round2Reveal results={stub} />, '/');
       expect(screen.queryByText(/learned/i)).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Here is where I aimed Round 2.' })).toBeInTheDocument();
-      expect(screen.getByTestId('stand-in-note')).toHaveTextContent(/stand-in rule, not a trained model/i);
-      expect(screen.getByTestId('stand-in-note')).toHaveTextContent('Sample values');
+      expect(screen.getByTestId('round1-note')).toHaveTextContent('Chosen from your Round 1 results.');
+      expect(screen.queryByText(/stand-in/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/sample values/i)).not.toBeInTheDocument();
       // The targeted types and counts are still shown exactly.
       const items = within(screen.getByTestId('targeted-list')).getAllByRole('listitem');
       expect(items).toHaveLength(3);
@@ -91,14 +92,26 @@ describe('Round 2 reveal', () => {
     it('does not claim a blind spot was found when nothing was targeted (failure case)', () => {
       renderPage(<Round2Reveal results={{ ...stub, targeted_types: [] }} />, '/');
       expect(screen.queryByText(/learned/i)).not.toBeInTheDocument();
-      expect(screen.getByText(/stand-in rule did not pick/i)).toBeInTheDocument();
+      expect(screen.getByText(/did not find a clear blind spot/i)).toBeInTheDocument();
+      expect(screen.queryByText(/stand-in/i)).not.toBeInTheDocument();
+      expect(screen.queryByTestId('round1-note')).not.toBeInTheDocument();
     });
 
-    it('a real model version still gets the "learned" wording (no stand-in note)', () => {
+    it('a real model version still gets the "learned" wording, and the same note', () => {
       renderPage(<Round2Reveal results={{ ...round2, model_version: 'mock-v1' }} />, '/');
       expect(screen.getByRole('heading', { name: 'I learned your blind spot.' })).toBeInTheDocument();
-      expect(screen.queryByTestId('stand-in-note')).not.toBeInTheDocument();
+      expect(screen.getByTestId('round1-note')).toHaveTextContent('Chosen from your Round 1 results.');
     });
+  });
+
+  it('the note reads the same whatever the model version is, so it is not tied to it', () => {
+    const texts = ['stub', 'mock-v1', 'anything-else', ''].map((model_version) => {
+      const { unmount } = renderPage(<Round2Reveal results={{ ...round2, model_version }} />, '/');
+      const text = screen.getByTestId('round1-note').textContent;
+      unmount();
+      return text;
+    });
+    expect(new Set(texts)).toEqual(new Set(['Chosen from your Round 1 results.']));
   });
 
   it('turns the bird to face the reader (side view first, then front)', async () => {
