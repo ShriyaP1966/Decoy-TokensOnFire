@@ -4,8 +4,8 @@ info:
   version: 0.2.0
   description: API contract for Decoy.
   license:
-    name: To be decided
-    identifier: LicenseRef-TBD
+    name: MIT License
+    identifier: MIT
 servers:
 - url: /api/v1
 paths:
