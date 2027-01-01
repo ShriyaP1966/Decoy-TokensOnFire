@@ -12,9 +12,10 @@ const SIZES = [
 ];
 const SCHEMES = ['light', 'dark'] as const;
 
-// The screenshots that are committed to the repo. For these, a second screenshot is taken half a second
-// later and must be identical, which proves nothing was still moving.
-const COMMITTED = new Set(['01-home-ready', '06-review-bill-open', '08-results-round1', '09-replay', '10-round2-reveal', '16-team-gap']);
+// The screens that get an extra stability check: a second screenshot is taken half a second later and must be
+// identical, which proves nothing was still moving. (None of these pictures are committed. The README pictures
+// are taken from the live site.)
+const STABLE_CHECKED = new Set(['01-home-ready', '06-review-bill-open', '08-results-round1', '09-replay', '10-round2-reveal', '16-team-gap']);
 
 /** Waits until nothing is moving: fonts loaded, every finite animation finished, the results count-up done. */
 async function settle(page: Page) {
@@ -42,7 +43,7 @@ async function shot(page: Page, file: string, tag: string) {
   try {
     await page.waitForTimeout(100);
     const first = await page.screenshot({ path: `${OUT}${file}-${tag}.png`, fullPage: true });
-    if (COMMITTED.has(file)) {
+    if (STABLE_CHECKED.has(file)) {
       await page.waitForTimeout(500);
       const second = await page.screenshot({ fullPage: true });
       expect(second.equals(first), `${file}-${tag}: the page was still changing when the screenshot was taken`).toBe(true);

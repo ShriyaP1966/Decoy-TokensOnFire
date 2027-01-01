@@ -92,4 +92,33 @@ describe('CountUp', () => {
     const { container } = render(<CountUp text="3" />);
     expect(container.textContent).toBe('3');
   });
+
+  it('never shows a negative number when the first frame is earlier than the start', () => {
+    setMotion(false);
+    let queued = null as FrameRequestCallback | null;
+    vi.spyOn(performance, 'now').mockImplementation(() => 1000);
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      queued = cb;
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => {
+      queued = null;
+    });
+    const { container } = render(<CountUp text="50%" />);
+    const shown = () => container.querySelector('[aria-hidden="true"]')?.textContent ?? '';
+    const seen: string[] = [shown()];
+    // Frame times: 44 ms and 1 ms before the start, then exactly at the start, then later.
+    for (const time of [956, 999, 1000, 1100]) {
+      const cb = queued;
+      queued = null;
+      act(() => cb?.(time));
+      seen.push(shown());
+    }
+    for (const text of seen.filter((t) => t !== '')) {
+      expect(text).not.toMatch(/-/);
+      expect(Number.parseFloat(text)).toBeGreaterThanOrEqual(0);
+    }
+    expect(seen[1]).toBe('0%');
+    expect(Number.parseFloat(seen[4])).toBeGreaterThan(0);
+  });
 });

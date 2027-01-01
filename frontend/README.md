@@ -4,7 +4,7 @@ The web app for Decoy. It plants realistic mistakes in AI-written insurance clai
 
 Built with Vite, React 19, strict TypeScript, React Router, TanStack Query and Motion. Tested with Vitest, Testing Library, MSW and Playwright.
 
-A selection of screenshots is in [`../docs/screenshots/`](../docs/screenshots/). `npm run test:e2e:shots` recreates all of them (every screen, 1280 and 390 px wide, light and dark).
+The five screenshots used in the root README were taken from the live site and are in [`../docs/screenshots/`](../docs/screenshots/). `npm run test:e2e:shots` makes a full set from the sample-data build (every screen, 1280 and 390 px wide, light and dark). Those pictures are written to the same folder but are not committed.
 
 ## 1. Install
 
@@ -66,7 +66,7 @@ First time with Playwright: `npx playwright install chromium`.
 | `npm test` | Unit and component tests. |
 | `npm run build` | Type check and production build into `dist/`. |
 | `npm run check:no-mocks` | Fails if `dist/` contains mock data or the mock service worker. |
-| `npm run test:e2e:shots` | Regenerates all 64 screenshots in `../docs/screenshots/` (only 6 are committed). |
+| `npm run test:e2e:shots` | Regenerates all 64 screenshots in `../docs/screenshots/` (not committed). |
 
 The browser tests cover the whole journey (homepage, Round 1, results, replay, Round 2, team pairing), keyboard-only use, an automated accessibility scan (WCAG A/AA) in light and dark, reduced motion, and no sideways scrolling at 360 px. They run against the mock API only.
 
