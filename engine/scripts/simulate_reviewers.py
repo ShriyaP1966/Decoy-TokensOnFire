@@ -103,12 +103,10 @@ def main() -> None:
     rows = generate_rows()
 
     output = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "engine"
-        / "data"
-        / "simulated_reviews.json"
-    )
+    Path(__file__).resolve().parents[1]
+    / "data"
+    / "simulated_reviews.json"
+)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(rows, indent=2), encoding="utf-8")
 
