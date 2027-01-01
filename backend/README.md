@@ -13,7 +13,7 @@ FastAPI backend skeleton for Decoy, built with Python 3.12+, SQLAlchemy 2, Alemb
 ```bash
 cd backend
 cp .env.example .env
-# Fill in all 5 variables in .env (never commit .env).
+# Fill in all 5 required variables in .env (never commit .env).
 uv sync
 ```
 
@@ -92,7 +92,8 @@ The repo root [`render.yaml`](../render.yaml) defines two free-tier Render servi
 
 - Render's free web service has **no Shell/SSH** and does **not** support `preDeployCommand`, so `render.yaml` runs `alembic upgrade head` and `python -m scripts.seed_claims` (idempotent; imports 60 claims from `engine/src/engine/data/claims.json`) inside `startCommand` right before `uvicorn`.
 - `startCommand` passes `--no-sync` to `uv run` so startup uses the production venv built by `uv sync --frozen --no-dev` without pulling dev dependencies or hitting the lockfile resolver.
-- **Memory note (512 MB RAM):** Render's free web service provides 512 MB RAM, and `decoy-engine` depends on `numpy`, `scikit-learn`, `scipy`, and `shap`. Check memory usage in the Render Metrics tab during the first live deploy and under concurrent requests.
+- **Memory note (512 MB RAM):** Render's free web service provides 512 MB RAM. `decoy-engine` now uses portable JSON inference (`model.json`) with no runtime ML dependencies (`numpy`, `scikit-learn`, `scipy`, and `shap` are dev-only in `engine/pyproject.toml` and excluded from `backend/uv.lock`). Still monitor memory usage in the Render Metrics tab under load.
+- **Render Python / `uv` note:** Pin `PYTHON_VERSION=3.12.11` (Render's default may be newer than 3.12). Because `uv.lock` lives in `backend/` rather than the repo root, Render's `/home/render/envwrappers/uv` wrapper is on `$PATH` without `uv` installed; on the live service, build with `pip install --upgrade uv && cd backend && python -m uv sync --frozen --no-dev` and start with `cd backend && .venv/bin/alembic upgrade head && .venv/bin/python -m scripts.seed_claims && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 - Free web services spin down after 15 minutes of inactivity and share the workspace's 750 free instance hours/month across all free web services. `pool_pre_ping=True` and first-connection retry handle Neon idle pauses and cold starts automatically.
 
 ### Environment variables (both services)
