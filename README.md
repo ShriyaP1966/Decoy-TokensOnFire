@@ -11,6 +11,13 @@ Built by team **TOKENS ON FIRE** for the Secret Santa Hackathon 2026 (open innov
 
 ![Decoy homepage after a reviewer approved a summary: the bill says ₹60,543, the AI wrote ₹65,043, and the planted error is highlighted](docs/screenshots/live-1-home-answered.png)
 
+## Domains
+
+- **Responsible AI and AI governance (main):** tests whether human oversight of AI really works, and measures automation bias, which is trusting AI without checking.
+- **Explainable AI:** a logistic regression model estimates the chance of a miss and shows which habits are linked with it.
+- **Adaptive testing:** Thompson sampling uses the Round 1 results to choose the mistakes planted in Round 2.
+- **InsurTech:** the example use case is checking AI-written health insurance claim summaries. All claims are invented.
+
 ## Problem statement
 
 Companies use AI to read documents and write summaries, and add a safety rule: a human must approve the result. That rule has a weak spot. When the AI is usually right, people start to trust it and click approve without looking. The company believes a human is checking, but nobody has tested it.
@@ -48,7 +55,7 @@ Decoy is a web app with a practice queue of invented insurance claims. Each clai
 
 | Round 1 results | Replay of a missed error |
 |---|---|
-| ![Round 1 results for the reviewer Heron: 2 of 4 planted errors caught, with results for each error type](docs/screenshots/live-2-round1-results.png) | ![Replay of a claim where the patient's age was changed and the reviewer approved it, with the factors linked with the miss](docs/screenshots/live-3-replay.png) |
+| ![Round 1 results for the reviewer Heron: 2 of 4 planted errors caught, with results for each error type](docs/screenshots/live-2-round1-results.png) | ![Replay of claim DEC-1007 where the AI left out the exclusion "Cosmetic treatment" and the reviewer approved it, with the factors linked with the miss](docs/screenshots/live-3-replay.png) |
 
 | Round 2 reveal | Team pairing |
 |---|---|
@@ -83,7 +90,7 @@ The model is trained on **240 simulated reviewers (2,734 rows). These are not re
 | Brier score | 0.182 | 0.240 |
 | Log loss | 0.542 | 0.673 |
 
-This shows the approach can learn patterns from controlled data. It does not show how well it works on real reviewers. Details are in the [model card](engine/docs/model-card.md). The replay page says where an estimate comes from.
+This shows the approach can learn patterns from controlled data. It does not show how well it works on real reviewers. A test checks that the explanation values match SHAP. Details are in the [model card](engine/docs/model-card.md). The replay page says where an estimate comes from.
 
 ## Tech stack
 
